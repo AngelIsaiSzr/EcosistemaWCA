@@ -20,9 +20,12 @@ import {
 } from "lucide-react";
 import {
   ORG_DIRECTION_LABELS,
+  ORG_SIDE_STAFF_COLOR,
   buildOrgTree,
   initialsFromName,
+  isSedeLeaderKey,
   orgColor,
+  orgColorForPerson,
   type OrgPerson,
   type OrgDirectionKey,
 } from "@shared/org-chart";
@@ -42,7 +45,10 @@ type LayoutNode = {
   y: number;
   width: number;
   height: number;
+  /** Hijos debajo (jerarquía vertical). */
   children: LayoutNode[];
+  /** Integrantes a la derecha de Dirección/Subdirección de Sede. */
+  sideChildren: LayoutNode[];
   hasChildren: boolean;
   expanded: boolean;
 };
@@ -65,6 +71,10 @@ const MEMBER_W = 292;
 const MEMBER_H = 108;
 const GAP_X = 40;
 const GAP_Y = 88;
+/** Hueco horizontal entre tarjeta de sede y su staff lateral. */
+const SIDE_GAP_X = 56;
+/** Separación vertical entre integrantes laterales apilados. */
+const SIDE_GAP_Y = 14;
 const MIN_SCALE = 0.35;
 const MAX_SCALE = 1.8;
 
@@ -85,6 +95,21 @@ function cardSize(person: OrgPerson) {
   return { w: MEMBER_W, h: MEMBER_H };
 }
 
+/** En sede, los miembros van a la derecha; el resto de hijos siguen abajo. */
+function partitionChildren(person: OrgPerson, kids: OrgPerson[]) {
+  if (!isSedeLeaderKey(person.directionKey)) {
+    return { side: [] as OrgPerson[], below: kids };
+  }
+  const side = kids.filter((k) => k.roleKind === "member");
+  const below = kids.filter((k) => k.roleKind !== "member");
+  return { side, below };
+}
+
+function sideStackHeight(count: number) {
+  if (count <= 0) return 0;
+  return count * MEMBER_H + Math.max(0, count - 1) * SIDE_GAP_Y;
+}
+
 /** Ancho del subárbol (para empujar hermanos al expandir). */
 function measureWidth(
   person: OrgPerson,
@@ -94,15 +119,23 @@ function measureWidth(
   const { w } = cardSize(person);
   const kids = byParent.get(person.id) ?? [];
   if (!expanded.has(person.id) || kids.length === 0) return w;
+
+  const { side, below } = partitionChildren(person, kids);
+  const sideExtra = side.length > 0 ? SIDE_GAP_X + MEMBER_W : 0;
+
+  if (below.length === 0) return w + sideExtra;
+
   const kidsW =
-    kids.reduce((sum, c) => sum + measureWidth(c, byParent, expanded), 0) +
-    GAP_X * Math.max(0, kids.length - 1);
-  return Math.max(w, kidsW);
+    below.reduce((sum, c) => sum + measureWidth(c, byParent, expanded), 0) +
+    GAP_X * Math.max(0, below.length - 1);
+  // El staff lateral se ancla a la tarjeta (no al subárbol inferior).
+  return Math.max(w + sideExtra, kidsW);
 }
 
 /**
  * Layout top-down: cada nodo se coloca en un centerX fijo del padre.
  * Los hijos se centran bajo ese centerX y crecen a los lados.
+ * En Dirección/Subdirección de Sede, los miembros salen a la derecha.
  */
 function layoutTree(
   person: OrgPerson,
@@ -112,11 +145,34 @@ function layoutTree(
   y: number,
 ): LayoutNode {
   const kids = byParent.get(person.id) ?? [];
+  const { side, below } = partitionChildren(person, kids);
   const isExpanded = expanded.has(person.id);
   const { w, h } = cardSize(person);
   const x = centerX - w / 2;
 
-  if (!isExpanded || kids.length === 0) {
+  const sideChildren: LayoutNode[] = [];
+  if (isExpanded && side.length > 0) {
+    const stackH = sideStackHeight(side.length);
+    let sideY = y + (h - stackH) / 2;
+    const sideX = x + w + SIDE_GAP_X;
+    for (const member of side) {
+      const { w: mw, h: mh } = cardSize(member);
+      sideChildren.push({
+        person: member,
+        x: sideX,
+        y: sideY,
+        width: mw,
+        height: mh,
+        children: [],
+        sideChildren: [],
+        hasChildren: false,
+        expanded: false,
+      });
+      sideY += mh + SIDE_GAP_Y;
+    }
+  }
+
+  if (!isExpanded || below.length === 0) {
     return {
       person,
       x,
@@ -124,22 +180,23 @@ function layoutTree(
       width: w,
       height: h,
       children: [],
+      sideChildren,
       hasChildren: kids.length > 0,
       expanded: isExpanded,
     };
   }
 
   const childY = y + h + GAP_Y;
-  const widths = kids.map((c) => measureWidth(c, byParent, expanded));
+  const widths = below.map((c) => measureWidth(c, byParent, expanded));
   const total =
-    widths.reduce((a, b) => a + b, 0) + GAP_X * Math.max(0, kids.length - 1);
+    widths.reduce((a, b) => a + b, 0) + GAP_X * Math.max(0, below.length - 1);
   let walk = centerX - total / 2;
   const children: LayoutNode[] = [];
 
-  for (let i = 0; i < kids.length; i++) {
+  for (let i = 0; i < below.length; i++) {
     const cw = widths[i]!;
     const childCenter = walk + cw / 2;
-    children.push(layoutTree(kids[i]!, byParent, expanded, childCenter, childY));
+    children.push(layoutTree(below[i]!, byParent, expanded, childCenter, childY));
     walk += cw + GAP_X;
   }
 
@@ -150,6 +207,7 @@ function layoutTree(
     width: w,
     height: h,
     children,
+    sideChildren,
     hasChildren: true,
     expanded: true,
   };
@@ -159,12 +217,63 @@ function shiftTree(node: LayoutNode, dx: number, dy: number) {
   node.x += dx;
   node.y += dy;
   for (const c of node.children) shiftTree(c, dx, dy);
+  for (const c of node.sideChildren) shiftTree(c, dx, dy);
 }
 
 function collectNodes(node: LayoutNode, out: LayoutNode[] = []): LayoutNode[] {
   out.push(node);
   for (const c of node.children) collectNodes(c, out);
+  for (const c of node.sideChildren) collectNodes(c, out);
   return out;
+}
+
+/** Líneas horizontales hacia el staff lateral de sede. */
+function collectSideEdgeSegments(node: LayoutNode, segments: EdgeSegment[]) {
+  if (!node.expanded || node.sideChildren.length === 0) return;
+
+  const px = node.x + node.width;
+  const py = node.y + node.height / 2;
+  const busX = px + SIDE_GAP_X / 2;
+  const color = ORG_SIDE_STAFF_COLOR;
+
+  if (node.sideChildren.length === 1) {
+    const child = node.sideChildren[0]!;
+    const cy = child.y + child.height / 2;
+    const d =
+      Math.abs(py - cy) < 0.5
+        ? `M ${px} ${py} H ${child.x}`
+        : `M ${px} ${py} H ${busX} V ${cy} H ${child.x}`;
+    segments.push({
+      key: `side-${node.person.id}-${child.person.id}`,
+      d,
+      color,
+    });
+    return;
+  }
+
+  const childMids = node.sideChildren.map((c) => c.y + c.height / 2);
+  const minY = Math.min(py, ...childMids);
+  const maxY = Math.max(py, ...childMids);
+
+  segments.push({
+    key: `side-out-${node.person.id}`,
+    d: `M ${px} ${py} H ${busX}`,
+    color,
+  });
+  segments.push({
+    key: `side-bus-${node.person.id}`,
+    d: `M ${busX} ${minY} V ${maxY}`,
+    color,
+  });
+
+  for (const child of node.sideChildren) {
+    const cy = child.y + child.height / 2;
+    segments.push({
+      key: `side-stub-${node.person.id}-${child.person.id}`,
+      d: `M ${busX} ${cy} H ${child.x}`,
+      color,
+    });
+  }
 }
 
 /**
@@ -172,9 +281,17 @@ function collectNodes(node: LayoutNode, out: LayoutNode[] = []): LayoutNode[] {
  * - Bajada + bus: color del padre
  * - Stub al hijo: color del hijo
  * - Un solo hijo: línea completa en color del padre
+ * - Staff lateral de sede: slate (#64748b)
  */
 function collectEdgeSegments(node: LayoutNode, segments: EdgeSegment[] = []): EdgeSegment[] {
-  if (!node.expanded || node.children.length === 0) return segments;
+  if (!node.expanded) return segments;
+
+  collectSideEdgeSegments(node, segments);
+
+  if (node.children.length === 0) {
+    for (const child of node.sideChildren) collectEdgeSegments(child, segments);
+    return segments;
+  }
 
   const parentColor = orgColor(node.person.directionKey as OrgDirectionKey);
   const x1 = node.x + node.width / 2;
@@ -196,6 +313,7 @@ function collectEdgeSegments(node: LayoutNode, segments: EdgeSegment[] = []): Ed
       color: parentColor,
     });
     collectEdgeSegments(child, segments);
+    for (const side of node.sideChildren) collectEdgeSegments(side, segments);
     return segments;
   }
 
@@ -217,7 +335,7 @@ function collectEdgeSegments(node: LayoutNode, segments: EdgeSegment[] = []): Ed
   for (const child of node.children) {
     const x2 = child.x + child.width / 2;
     const y2 = child.y;
-    const childColor = orgColor(child.person.directionKey as OrgDirectionKey);
+    const childColor = orgColorForPerson(child.person);
     segments.push({
       key: `stub-${node.person.id}-${child.person.id}`,
       d: `M ${x2} ${midY} V ${y2}`,
@@ -226,6 +344,7 @@ function collectEdgeSegments(node: LayoutNode, segments: EdgeSegment[] = []): Ed
     collectEdgeSegments(child, segments);
   }
 
+  for (const side of node.sideChildren) collectEdgeSegments(side, segments);
   return segments;
 }
 
@@ -273,7 +392,7 @@ function PersonCard({
   onToggle: (id: number) => void;
 }) {
   const p = node.person;
-  const color = orgColor(p.directionKey as OrgDirectionKey);
+  const color = orgColorForPerson(p);
   const leader = isLeader(p);
   const directionLabel = ORG_DIRECTION_LABELS[p.directionKey as OrgDirectionKey];
 

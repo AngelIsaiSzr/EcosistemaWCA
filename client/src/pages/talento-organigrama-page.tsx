@@ -15,7 +15,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   ORG_DIRECTION_LABELS,
+  isSedeSideStaff,
   orgColor,
+  orgColorForPerson,
   type OrgDirectionKey,
   type OrgPerson,
   type OrgSocialLink,
@@ -225,7 +227,7 @@ export default function TalentoOrganigramaPage() {
                         <p className="mt-1 font-heading font-semibold">{dir.name}</p>
                         <p className="text-sm text-muted-foreground">{dir.roleTitle}</p>
                       </button>
-                      {dir.roleKind === "director" && !dir.directionKey.startsWith("sede") && (
+                      {(dir.roleKind === "director" || dir.roleKind === "subdirector") && (
                         <Button
                           size="sm"
                           variant="outline"
@@ -339,14 +341,16 @@ export default function TalentoOrganigramaPage() {
                     <div>
                       <p
                         className="text-xs font-semibold uppercase tracking-wide"
-                        style={{ color: orgColor(selected.directionKey as OrgDirectionKey) }}
+                        style={{ color: orgColorForPerson(selected) }}
                       >
                         {ORG_DIRECTION_LABELS[selected.directionKey as OrgDirectionKey]}
                       </p>
                       <h2 className="font-heading text-lg font-semibold">Editar ficha</h2>
                       <p className="text-xs text-muted-foreground">
                         {selected.roleKind === "member"
-                          ? "Miembro del equipo"
+                          ? isSedeSideStaff(selected)
+                            ? "Integrante lateral de sede"
+                            : "Miembro del equipo"
                           : "Cargo institucional (dirección fija)"}
                       </p>
                     </div>

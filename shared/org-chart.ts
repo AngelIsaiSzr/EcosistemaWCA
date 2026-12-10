@@ -320,8 +320,27 @@ export const ORG_SEED_MONTERREY: OrgSeedPerson[] = [
   },
 ];
 
+/** Color de integrantes laterales de Dirección / Subdirección de Sede. */
+export const ORG_SIDE_STAFF_COLOR = "#64748b";
+
 export function orgColor(key: OrgDirectionKey): string {
   return ORG_DIRECTION_COLORS[key];
+}
+
+/** Dirección o Subdirección de Sede (pueden tener staff a la derecha). */
+export function isSedeLeaderKey(key: string): boolean {
+  return key === "sede-director" || key === "sede-subdirector";
+}
+
+/** Miembro colgado de Dirección/Subdirección de Sede (tarjeta lateral). */
+export function isSedeSideStaff(person: Pick<OrgPerson, "roleKind" | "directionKey">): boolean {
+  return person.roleKind === "member" && isSedeLeaderKey(person.directionKey);
+}
+
+/** Color de ficha: staff de sede usa slate; el resto, color de dirección. */
+export function orgColorForPerson(person: Pick<OrgPerson, "roleKind" | "directionKey">): string {
+  if (isSedeSideStaff(person)) return ORG_SIDE_STAFF_COLOR;
+  return orgColor(person.directionKey as OrgDirectionKey);
 }
 
 export function initialsFromName(name: string): string {
