@@ -57,6 +57,7 @@ import { MetaPixel } from "@/components/layout/meta-pixel";
 import TalentoOrganigramaPage from "@/pages/talento-organigrama-page";
 import TalentoEquipoPage from "@/pages/talento-equipo-page";
 import OperacionesHubPage from "@/pages/operaciones-hub-page";
+import OperacionesConveniosPage from "@/pages/operaciones-convenios-page";
 
 function SoftRedirect({ to }: { to: string }) {
   const [, navigate] = useLocation();
@@ -205,6 +206,11 @@ function Router() {
           roles={["talento"]}
         />
         <RoleProtectedRoute path="/talento" component={TalentoHubPage} roles={["talento"]} />
+        <RoleProtectedRoute
+          path="/operaciones/convenios"
+          component={OperacionesConveniosPage}
+          roles={["operaciones"]}
+        />
         <RoleProtectedRoute path="/operaciones" component={OperacionesHubPage} roles={["operaciones"]} />
 
         {/* Compatibilidad con URLs antiguas de Talento */}

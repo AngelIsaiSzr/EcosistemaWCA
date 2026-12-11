@@ -1,11 +1,10 @@
 import { Helmet } from "react-helmet";
+import { useLocation } from "wouter";
 import { FileSignature } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import Navbar from "@/components/layout/navbar";
 import { cn } from "@/lib/utils";
-
-const ACCENT = "#FF3131";
 
 type OperacionesOption = {
   id: string;
@@ -18,6 +17,7 @@ type OperacionesOption = {
 
 export default function OperacionesHubPage() {
   const { user, isLoading } = useAuth();
+  const [, navigate] = useLocation();
 
   if (isLoading || !user || user.role !== "operaciones") {
     return (
@@ -32,9 +32,9 @@ export default function OperacionesHubPage() {
       id: "convenios",
       title: "Generar convenios",
       description:
-        "Arma y descarga convenios de la Dirección de Operaciones y Logística. Estará disponible pronto.",
+        "Arma y descarga convenios de cualquier miembro o director de área en el formato oficial.",
+      href: "/operaciones/convenios",
       icon: FileSignature,
-      disabled: true,
     },
   ];
 
@@ -72,22 +72,23 @@ export default function OperacionesHubPage() {
                   key={option.id}
                   type="button"
                   disabled={disabled}
+                  onClick={() => {
+                    if (!disabled && option.href) navigate(option.href);
+                  }}
                   className={cn(
                     "group relative flex items-start gap-3 rounded-2xl border bg-card p-5 text-left transition",
-                    disabled ? "cursor-not-allowed opacity-55" : "hover:shadow-sm",
+                    disabled
+                      ? "cursor-not-allowed opacity-55"
+                      : "hover:border-[#5b8fd4]/40 hover:shadow-sm",
                   )}
-                  style={disabled ? undefined : { borderColor: `${ACCENT}66` }}
                 >
                   <div
                     className={cn(
                       "flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-1",
-                      disabled && "bg-muted text-muted-foreground ring-border",
-                    )}
-                    style={
                       disabled
-                        ? undefined
-                        : { backgroundColor: `${ACCENT}26`, color: ACCENT, boxShadow: `inset 0 0 0 1px ${ACCENT}40` }
-                    }
+                        ? "bg-muted text-muted-foreground ring-border"
+                        : "bg-[#5b8fd4]/15 text-[#5b8fd4] ring-[#5b8fd4]/25",
+                    )}
                   >
                     <Icon className="h-5 w-5" />
                   </div>
