@@ -36,6 +36,7 @@ function shouldHideOnPath(path: string) {
     path.startsWith("/f/") ||
     path.startsWith("/reto/") ||
     path.startsWith("/talento") ||
+    path.startsWith("/operaciones") ||
     path.startsWith("/admin") ||
     path === "/auth" ||
     path.startsWith("/convocatoria") ||
@@ -84,7 +85,8 @@ export function RecruitmentInviteModal() {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
-  const isOfficialAccount = user?.role === "admin" || user?.role === "talento";
+  const isOfficialAccount =
+    user?.role === "admin" || user?.role === "talento" || user?.role === "operaciones";
 
   useEffect(() => {
     setMounted(true);

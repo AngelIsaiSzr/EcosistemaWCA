@@ -127,7 +127,8 @@ export default function ProfilePage() {
   const [editingPersonal, setEditingPersonal] = useState(false);
   const [editingBio, setEditingBio] = useState(false);
 
-  const isOfficialAccount = user?.role === "admin" || user?.role === "talento";
+  const isOfficialAccount =
+    user?.role === "admin" || user?.role === "talento" || user?.role === "operaciones";
 
   const {
     data: enrollments,

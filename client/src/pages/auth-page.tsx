@@ -53,6 +53,7 @@ export default function AuthPage() {
         return;
       }
       if (user.role === "talento") navigate("/talento");
+      else if (user.role === "operaciones") navigate("/operaciones");
       else if (user.role === "admin") navigate("/admin");
       else navigate("/");
     }

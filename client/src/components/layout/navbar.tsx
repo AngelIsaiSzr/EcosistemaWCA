@@ -8,7 +8,7 @@ import {
   SheetClose
 } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
-import { Menu, X, LogOut, User, HeartHandshake } from 'lucide-react';
+import { Menu, X, LogOut, User, HeartHandshake, Truck } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { UserAvatar } from './user-avatar';
 import {
@@ -131,6 +131,14 @@ export default function Navbar() {
                         <DropdownMenuItem className="cursor-pointer">
                           <HeartHandshake className="mr-2 h-4 w-4" />
                           <span>Talento y Bienestar</span>
+                        </DropdownMenuItem>
+                      </Link>
+                    )}
+                    {user.role === 'operaciones' && (
+                      <Link href="/operaciones">
+                        <DropdownMenuItem className="cursor-pointer">
+                          <Truck className="mr-2 h-4 w-4" />
+                          <span>Operaciones y Logística</span>
                         </DropdownMenuItem>
                       </Link>
                     )}
@@ -266,6 +274,17 @@ export default function Navbar() {
                               <Button variant="outline" className="w-full justify-start">
                                 <HeartHandshake className="mr-2 h-4 w-4" />
                                 Talento y Bienestar
+                              </Button>
+                            </Link>
+                          </SheetClose>
+                        )}
+
+                        {user.role === 'operaciones' && (
+                          <SheetClose asChild>
+                            <Link href="/operaciones">
+                              <Button variant="outline" className="w-full justify-start">
+                                <Truck className="mr-2 h-4 w-4" />
+                                Operaciones y Logística
                               </Button>
                             </Link>
                           </SheetClose>

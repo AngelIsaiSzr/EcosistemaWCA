@@ -204,6 +204,7 @@ export const RESERVED_CARD_SLUGS = new Set([
   "editor",
   "profile",
   "talento",
+  "operaciones",
   "mi-tarjeta",
   "api",
   "assets",

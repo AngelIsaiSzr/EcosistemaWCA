@@ -6,6 +6,7 @@ import { insertContactSchema, insertLiveCourseRegistrationSchema, User } from "@
 import { sendEmail, EmailData } from "./services/email";
 import { saveRegistrationToSheet } from './services/google-sheets';
 import { registerTalentoRoutes } from "./routes-talento";
+import { ensureOperacionesAccount, registerOperacionesRoutes } from "./routes-operaciones";
 import { registerCardRoutes } from "./routes-cards";
 import { registerEmailAutomationRoutes } from "./routes-email-automation";
 import { registerMediaProxyRoutes } from "./routes-media-proxy";
@@ -78,6 +79,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Setup authentication routes
   setupAuth(app);
   registerTalentoRoutes(app);
+  registerOperacionesRoutes(app);
   registerCardRoutes(app);
   registerEmailAutomationRoutes(app);
   registerMediaProxyRoutes(app);
@@ -1100,7 +1102,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "You must be logged in to change your password" });
       }
 
-      if (req.user.role === "admin" || req.user.role === "talento") {
+      if (req.user.role === "admin" || req.user.role === "talento" || req.user.role === "operaciones") {
         return res.status(403).json({
           message: "Las cuentas oficiales no pueden cambiar la contraseña desde el perfil.",
         });
@@ -1186,6 +1188,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           role: "talento",
         });
       }
+
+      await ensureOperacionesAccount();
       
       // Import program data
       const { initialPrograms, webDevModules, webDevSections } = await import("@/data/programs");
