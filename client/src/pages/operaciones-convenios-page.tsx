@@ -24,6 +24,7 @@ import {
   convenioFileName,
   convenioPeriod,
   convenioYears,
+  formatConvenioDate,
   fillConvenioXml,
   normalizeConvenioField,
   type AreaKey,
@@ -35,8 +36,8 @@ import {
 const FIELDS: ConvenioField[] = ["nombre", "matricula", "correo", "telefono", "rep", "dirn"];
 
 const LOCKED_ROLES = [
-  { id: "subdireccion", label: "Subdirección" },
   { id: "chief", label: "Chief of Staff" },
+  { id: "subdireccion", label: "Subdirección" },
 ] as const;
 
 function todayIso() {
@@ -48,6 +49,134 @@ function todayIso() {
 
 function FieldError({ message }: { message?: string }) {
   return <span className="mt-1 block min-h-4 text-xs text-destructive">{message ?? ""}</span>;
+}
+
+function PreviewValue({ value, empty }: { value: string; empty: string }) {
+  const text = value.trim();
+  if (!text) return <span className="text-slate-400">{empty}</span>;
+  return <>{text}</>;
+}
+
+function ConvenioPreview({
+  role,
+  area,
+  gender,
+  nombre,
+  matricula,
+  telefono,
+  correo,
+  directorName,
+  directorGender,
+  firma,
+  repGender,
+  repName,
+  inicio,
+  fin,
+}: {
+  role: ConvenioRole;
+  area: AreaKey;
+  gender: PersonGender;
+  nombre: string;
+  matricula: string;
+  telefono: string;
+  correo: string;
+  directorName: string;
+  directorGender: PersonGender;
+  firma: string;
+  repGender: PersonGender;
+  repName: string;
+  inicio: Date;
+  fin: Date;
+}) {
+  const areaName = CONVENIO_AREAS[area];
+  const personTitle = gender === "F" ? "Colaboradora" : "Colaborador";
+  const personArticle = gender === "F" ? "La Colaboradora" : "El Colaborador";
+  const roleTitle = gender === "F" ? "Directora" : "Director";
+  const directorTitle = directorGender === "F" ? "Directora" : "Director";
+  const repTitle = repGender === "F" ? "Subdirectora" : "Subdirector";
+  const cargo =
+    role === "miembro"
+      ? `Miembro de ${areaName} de la Sede Monterrey del Ecosistema WCA`
+      : `${roleTitle} de ${areaName} de la Sede Monterrey del Ecosistema WCA`;
+  const firmaDate = firma ? formatConvenioDate(new Date(`${firma}T12:00:00`)) : "";
+  const rows: { label: string; value: string; empty: string }[] = [
+    { label: personTitle, value: nombre, empty: "Nombre de la persona" },
+    { label: "Matrícula", value: matricula.trim() ? matricula : "No aplica", empty: "No aplica" },
+    { label: "Correo electrónico", value: correo, empty: "correo@ejemplo.com" },
+    { label: "Teléfono", value: telefono, empty: "+52 …" },
+    { label: "Cargo", value: cargo, empty: "" },
+  ];
+  if (role === "miembro") {
+    rows.push({
+      label: directorTitle,
+      value: directorName,
+      empty: "Nombre del Director/a",
+    });
+  }
+  rows.push(
+    {
+      label: "Representante de WCA",
+      value: `${repName.trim() || "Quien firma por WCA"}, ${repTitle} de la Sede Monterrey del Ecosistema WCA`,
+      empty: "",
+    },
+    { label: "Fecha de firma", value: firmaDate, empty: "Fecha de firma" },
+    {
+      label: "Vigencia",
+      value: `Del ${formatConvenioDate(inicio, true)} al ${formatConvenioDate(fin, true)}`,
+      empty: "",
+    },
+  );
+
+  return (
+    <aside className="flex min-h-0 flex-col">
+      <p className="mb-2 shrink-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        Vista previa
+      </p>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+        <div className="my-auto w-full shrink-0 rounded-2xl border bg-white px-6 py-7 text-slate-800 shadow-sm sm:px-8">
+          <img
+            src="/media/logo-wca-oficial-transparent.png"
+            alt="Ecosistema WCA"
+            className="mx-auto h-16 w-auto object-contain"
+            draggable={false}
+          />
+          <p className="mt-5 text-center text-[13px] font-bold uppercase leading-snug tracking-wide text-[#559BE1]">
+            Convenio de colaboración voluntaria, confidencialidad y responsabilidades
+          </p>
+          <p className="mt-3 text-center text-sm font-semibold">Dirección de {areaName}</p>
+          <p className="mt-1 text-center text-xs text-slate-500">
+            World Community Academy · Ecosistema WCA
+          </p>
+
+          <dl className="mt-6 space-y-2.5 border-y border-slate-200 py-4 text-[13px] leading-snug">
+            {rows.map((row) => (
+              <div key={row.label} className="grid grid-cols-[8.75rem_minmax(0,1fr)] gap-2">
+                <dt className="text-slate-500">{row.label}</dt>
+                <dd className="font-medium">
+                  <PreviewValue value={row.value} empty={row.empty} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <p className="mt-4 text-[11px] leading-relaxed text-slate-500">
+            Ubicación operativa: Edificio de Emprendimiento Tec, Centrales Norte, 4.º piso, Campus
+            Monterrey. Contacto oficial +52 784 110 0108 · contacto@ecosistemawca.com
+          </p>
+          <p className="mt-4 text-[12px] leading-relaxed">
+            Celebrado en Monterrey, Nuevo León. Por una parte,{" "}
+            <PreviewValue value={repName} empty="quien firma por WCA" />, en su carácter de {repTitle}{" "}
+            de la Sede Monterrey. Y por la otra,{" "}
+            <PreviewValue value={nombre} empty="la persona colaboradora" />, quien participará como{" "}
+            {cargo.charAt(0).toLowerCase() + cargo.slice(1)}, a quien se le denominará “{personArticle}”.
+          </p>
+          <p className="mt-4 text-[11px] leading-relaxed text-slate-400">
+            Maqueta de la primera hoja. El archivo Word conserva el diseño oficial completo.
+          </p>
+        </div>
+      </div>
+    </aside>
+  );
 }
 
 export default function OperacionesConveniosPage() {
@@ -214,10 +343,10 @@ export default function OperacionesConveniosPage() {
       <Helmet>
         <title>Generar convenios | Operaciones</title>
       </Helmet>
-      <div className="min-h-screen bg-background">
+      <div className="flex h-dvh flex-col overflow-hidden bg-background">
         <Navbar />
-        <main className="container mx-auto max-w-3xl px-4 pb-16 pt-24">
-          <div className="mb-8">
+        <main className="mx-auto flex h-full min-h-0 w-full max-w-6xl flex-col px-4 pb-4 pt-24">
+          <div className="mb-4 shrink-0">
             <p className="text-sm text-muted-foreground">
               <Link href="/operaciones" className="hover:text-foreground">
                 Inicio
@@ -237,7 +366,8 @@ export default function OperacionesConveniosPage() {
               {assetError}
             </p>
           ) : (
-            <div className="space-y-4">
+            <div className="grid min-h-0 flex-1 grid-rows-2 gap-4 lg:grid-cols-2 lg:grid-rows-1">
+            <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain pr-1">
               <section className="rounded-2xl border bg-card p-5">
                 <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Rol
@@ -276,8 +406,8 @@ export default function OperacionesConveniosPage() {
                     </button>
                   ))}
                 </div>
-                <p className="mt-3 text-sm text-muted-foreground">
-                  Subdirección y Chief of Staff se tramitan directamente con el Director de Sede.
+                <p className="mt-3 text-sm text-center text-muted-foreground">
+                  Subdirección y CoS se tramitan directamente con el Director de Sede.
                 </p>
               </section>
 
@@ -405,8 +535,8 @@ export default function OperacionesConveniosPage() {
                       </Select>
                     </div>
                   </div>
-                  <p className="text-sm text-muted-foreground">
-                    Se llena con el organigrama actual. Cámbialo si la persona ya no ocupa el cargo.
+                  <p className="text-sm text-center text-muted-foreground">
+                    Se llena con el organigrama actual. Cámbialo si es necesario.
                   </p>
                 </section>
               )}
@@ -479,7 +609,7 @@ export default function OperacionesConveniosPage() {
                     <FieldError message={errors.rep} />
                   </div>
                 </div>
-                <p className="text-sm text-muted-foreground">{period.label}</p>
+                <p className="text-sm text-center text-muted-foreground">{period.label}</p>
               </section>
 
               <Button
@@ -491,6 +621,23 @@ export default function OperacionesConveniosPage() {
                 {generating ? "Generando…" : "Generar contrato (.docx)"}
               </Button>
               <p className="min-h-5 text-sm text-muted-foreground">{message}</p>
+            </div>
+            <ConvenioPreview
+              role={role}
+              area={area}
+              gender={gender}
+              nombre={nombre}
+              matricula={matricula}
+              telefono={telefono}
+              correo={correo}
+              directorName={directorName}
+              directorGender={directorGender}
+              firma={firma}
+              repGender={repGender}
+              repName={repName}
+              inicio={period.start}
+              fin={period.end}
+            />
             </div>
           )}
         </main>
