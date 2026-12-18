@@ -60,6 +60,19 @@ function formAllowsMultiple(form: IntegrationForm) {
   return Boolean(form.allowMultipleSubmissions);
 }
 
+/** Correo real escrito en un campo de tipo email que sí se muestra. Si el formulario no pide correo, queda vacío. */
+function contactEmailFromAnswers(
+  definition: IntegrationFormDefinition,
+  answers: Record<string, unknown>,
+): string {
+  for (const field of getAllFields(definition)) {
+    if (field.type !== "email" || !isFieldVisible(field, answers)) continue;
+    const value = String(answers[field.id] ?? "").trim().toLowerCase();
+    if (isValidEmail(value)) return value;
+  }
+  return "";
+}
+
 function canAccessRestrictedForm(form: IntegrationForm, req: Request): boolean {
   if (form.accessMode !== "restricted") return true;
   if (!req.isAuthenticated() || !req.user) return false;
@@ -76,7 +89,7 @@ function csvEscape(value: string) {
 }
 
 const submitSchema = z.object({
-  answers: z.record(z.unknown()),
+  answers: z.record(z.string(), z.unknown()),
 });
 
 const updateFormSchema = z.object({
@@ -87,7 +100,7 @@ const updateFormSchema = z.object({
   spreadsheetTab: z.string().optional(),
   isPublished: z.boolean().optional(),
   pinned: z.boolean().optional(),
-  responseColumnWidths: z.record(z.number().positive()).optional(),
+  responseColumnWidths: z.record(z.string(), z.number().positive()).optional(),
   accessMode: z.enum(["public", "restricted"]).optional(),
   allowedUserIds: z.array(z.number().int().positive()).optional(),
   allowMultipleSubmissions: z.boolean().optional(),
@@ -496,15 +509,13 @@ export function registerTalentoRoutes(app: Express) {
         return res.status(400).json({ message: "Por favor completa los campos requeridos", errors });
       }
 
-      const email = String(answers.email ?? "").trim().toLowerCase();
-      if (!isValidEmail(email)) {
-        return res.status(400).json({
-          message: "El formulario necesita un correo válido",
-          errors: { email: "Ingresa un correo válido" },
-        });
-      }
-      if (!formAllowsMultiple(form)) {
-        const existing = await storage.getIntegrationResponseByEmail(form.id, email);
+      const contactEmail = contactEmailFromAnswers(definition, answers);
+      // La columna email es obligatoria y única por formulario. Sin campo de correo
+      // se guarda un identificador interno para no chocar con otros envíos.
+      const email =
+        contactEmail || `sin-correo-${randomBytes(6).toString("hex")}@interno.wca`;
+      if (contactEmail && !formAllowsMultiple(form)) {
+        const existing = await storage.getIntegrationResponseByEmail(form.id, contactEmail);
         if (existing) {
           return res.status(409).json({
             message:
@@ -533,8 +544,7 @@ export function registerTalentoRoutes(app: Express) {
         const textLines = [
           `Nueva respuesta en el formulario: ${form.title}`,
           `ID: ${response.id}`,
-          `Correo: ${email}`,
-          ``,
+          ...(contactEmail ? [`Correo: ${contactEmail}`, ``] : [``]),
           ...rows.map((r) => `${r.label}: ${r.value}`),
         ].join("\n");
 
@@ -548,7 +558,7 @@ export function registerTalentoRoutes(app: Express) {
         if (form.notifyEnabled !== false) await sendTransactionalEmail({
           to: notifyTo.length > 0 ? notifyTo : DIRECTOR_EMAIL_CONTACT,
           senderId: form.notifySenderId || "contacto",
-          replyTo: email,
+          replyTo: contactEmail || undefined,
           subject: `Nueva respuesta · ${form.title}`,
           text: textLines,
           html: `
