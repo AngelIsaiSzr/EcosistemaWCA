@@ -11,3 +11,6 @@ credentials/
 
 # Archivos subidos desde los formularios
 uploads/
+
+# Caché local de PowerShell
+Microsoft/
