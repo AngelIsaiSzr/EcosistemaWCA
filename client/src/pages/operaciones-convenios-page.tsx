@@ -23,7 +23,9 @@ import {
   buildConvenioDocx,
   convenioFileName,
   convenioPeriod,
+  convenioVigenciaIso,
   convenioYears,
+  validateConvenioVigencia,
   formatConvenioDate,
   fillConvenioXml,
   normalizeConvenioField,
@@ -291,6 +293,18 @@ export default function OperacionesConveniosPage() {
       setMessage("Revisa los campos marcados en rojo.");
       return;
     }
+    if (!firma) {
+      setMessage("Selecciona la fecha de firma.");
+      return;
+    }
+    const vigencia = convenioVigenciaIso(role, Number(year), semester);
+    const vigenciaError = vigencia
+      ? validateConvenioVigencia(vigencia.start, vigencia.end)
+      : "Las fechas de vigencia no son válidas.";
+    if (!vigencia || vigenciaError) {
+      setMessage(vigenciaError ?? "Las fechas de vigencia no son válidas.");
+      return;
+    }
     const template = templates[`${role}|${area}`];
     if (!template) {
       setMessage("Esa dirección no tiene plantilla para el rol elegido.");
@@ -322,7 +336,14 @@ export default function OperacionesConveniosPage() {
         fin: period.end,
       });
       const blob = await buildConvenioDocx(docxBase, xml);
-      const filename = convenioFileName(role, area, normalized.nombre);
+      const filename = convenioFileName({
+        role,
+        area,
+        gender,
+        nombre: normalized.nombre,
+        startIso: vigencia.start,
+        endIso: vigencia.end,
+      });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;

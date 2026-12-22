@@ -67,7 +67,47 @@ export function convenioPeriod(role: ConvenioRole, year: number, semester: "1" |
     role === "director"
       ? `Vigencia: del ${formatConvenioDate(start, true)} al ${formatConvenioDate(end, true)} (año completo)`
       : `Vigencia: del ${formatConvenioDate(start, true)} al ${formatConvenioDate(end, true)} (semestre)`;
-  return { start, end, label };
+  const iso = convenioVigenciaIso(role, year, semester);
+  return { start, end, label, startIso: iso?.start ?? "", endIso: iso?.end ?? "" };
+}
+
+/** Fechas de vigencia en AAAA-MM-DD, sin conversión a UTC. */
+export function convenioVigenciaIso(
+  role: ConvenioRole,
+  year: number,
+  semester: "1" | "2",
+): { start: string; end: string } | null {
+  if (!Number.isInteger(year) || year < 2000 || year > 2100) return null;
+  if (role === "director") return { start: `${year}-01-01`, end: `${year}-12-31` };
+  if (semester === "1") return { start: `${year}-01-01`, end: `${year}-06-30` };
+  if (semester === "2") return { start: `${year}-07-01`, end: `${year}-12-31` };
+  return null;
+}
+
+export function isConvenioIsoDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const year = Number(value.slice(0, 4));
+  const month = Number(value.slice(5, 7));
+  const day = Number(value.slice(8, 10));
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+}
+
+export function validateConvenioVigencia(startIso: string, endIso: string) {
+  if (!isConvenioIsoDate(startIso) || !isConvenioIsoDate(endIso)) {
+    return "Las fechas de vigencia no son válidas.";
+  }
+  if (startIso > endIso) return "La vigencia debe iniciar antes de terminar.";
+  return null;
+}
+
+/** Cargo oficial para el nombre del archivo, según rol, género y área. */
+export function convenioOfficialCargo(role: ConvenioRole, area: AreaKey, gender: PersonGender) {
+  const areaName = CONVENIO_AREAS[area];
+  if (role === "director") {
+    return `${gender === "F" ? "Directora" : "Director"} de ${areaName}`;
+  }
+  return `Integrante de ${areaName}`;
 }
 
 function collapse(value: string) {
@@ -167,14 +207,23 @@ export function fillConvenioXml(
     .replace(/\{\{(\w+)\}\}/g, (_, token: string) => xmlEscape(values[token] ?? ""));
 }
 
-export function convenioFileName(role: ConvenioRole, area: AreaKey, nombre: string) {
-  const kind = role === "miembro" ? "Miembro" : "Direccion";
-  return (
-    `Convenio_${kind}_${CONVENIO_AREAS[area]}_${nombre}`
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^\w]+/g, "_") + ".docx"
-  );
+const FILE_UNSAFE = /[<>:"/\\|?*\u0000-\u001F]/g;
+
+function sanitizeConvenioFilePart(value: string) {
+  return value.replace(FILE_UNSAFE, "").replace(/\s+/g, " ").trim().replace(/[. ]+$/g, "");
+}
+
+export function convenioFileName(input: {
+  role: ConvenioRole;
+  area: AreaKey;
+  gender: PersonGender;
+  nombre: string;
+  startIso: string;
+  endIso: string;
+}) {
+  const nombre = sanitizeConvenioFilePart(input.nombre);
+  const cargo = sanitizeConvenioFilePart(convenioOfficialCargo(input.role, input.area, input.gender));
+  return `Convenio - ${nombre} - ${cargo} - ${input.startIso} a ${input.endIso}.docx`;
 }
 
 export async function buildConvenioDocx(base64: string, documentXml: string) {

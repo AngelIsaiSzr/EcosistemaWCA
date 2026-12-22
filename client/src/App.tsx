@@ -58,6 +58,7 @@ import TalentoOrganigramaPage from "@/pages/talento-organigrama-page";
 import TalentoEquipoPage from "@/pages/talento-equipo-page";
 import OperacionesHubPage from "@/pages/operaciones-hub-page";
 import OperacionesConveniosPage from "@/pages/operaciones-convenios-page";
+import OperacionesActasPage from "@/pages/operaciones-actas-page";
 
 function SoftRedirect({ to }: { to: string }) {
   const [, navigate] = useLocation();
@@ -209,6 +210,11 @@ function Router() {
         <RoleProtectedRoute
           path="/operaciones/convenios"
           component={OperacionesConveniosPage}
+          roles={["operaciones"]}
+        />
+        <RoleProtectedRoute
+          path="/operaciones/actas"
+          component={OperacionesActasPage}
           roles={["operaciones"]}
         />
         <RoleProtectedRoute path="/operaciones" component={OperacionesHubPage} roles={["operaciones"]} />

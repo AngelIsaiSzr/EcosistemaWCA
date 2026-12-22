@@ -1,6 +1,6 @@
 import { Helmet } from "react-helmet";
 import { useLocation } from "wouter";
-import { FileSignature } from "lucide-react";
+import { FileSignature, FileText } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import Navbar from "@/components/layout/navbar";
@@ -35,6 +35,14 @@ export default function OperacionesHubPage() {
         "Arma y descarga convenios de cualquier miembro o director de área en el formato oficial.",
       href: "/operaciones/convenios",
       icon: FileSignature,
+    },
+    {
+      id: "actas",
+      title: "Actas de baja",
+      description:
+        "Arma y descarga el acta de baja y cierre de responsabilidades directivas en el formato oficial.",
+      href: "/operaciones/actas",
+      icon: FileText,
     },
   ];
 
