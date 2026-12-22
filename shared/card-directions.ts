@@ -34,7 +34,7 @@ export const CARD_DIRECTIONS: {
   },
   {
     id: "academia-innovacion",
-    label: "Dirección de Academia e Innovación Educativa",
+    label: "Dirección de Academia y de Innovación Educativa",
     hsl: "215 49.4% 65.9%",
     swatchVar: "--accent-blue",
   },

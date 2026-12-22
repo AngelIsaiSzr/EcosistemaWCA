@@ -55,7 +55,8 @@ const liveRegistrationFormSchema = z.object({
   }
 });
 
-type LiveRegistrationFormValues = z.infer<typeof liveRegistrationFormSchema>;
+type LiveRegistrationFormInput = z.input<typeof liveRegistrationFormSchema>;
+type LiveRegistrationFormValues = z.output<typeof liveRegistrationFormSchema>;
 
 interface LiveCourseRegistrationFormProps {
   course: Course;
@@ -68,7 +69,7 @@ export function LiveCourseRegistrationForm({ course, onSuccessRegistration }: Li
   const { user } = useAuth();
   const { toast } = useToast();
 
-  const form = useForm<LiveRegistrationFormValues>({
+  const form = useForm<LiveRegistrationFormInput, unknown, LiveRegistrationFormValues>({
     resolver: zodResolver(liveRegistrationFormSchema),
     defaultValues: {
       firstName: '',
@@ -86,7 +87,8 @@ export function LiveCourseRegistrationForm({ course, onSuccessRegistration }: Li
 
   const { register, handleSubmit, watch, formState: { errors }, reset } = form;
   const age = watch('age');
-  const isMinor = age !== undefined && age < 18;
+  const parsedAge = typeof age === 'number' ? age : Number(age);
+  const isMinor = Number.isFinite(parsedAge) && parsedAge < 18;
 
   const registerMutation = useMutation({
     mutationFn: async (data: LiveRegistrationFormValues) => {

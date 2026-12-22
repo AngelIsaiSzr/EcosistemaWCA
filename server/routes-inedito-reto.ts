@@ -339,7 +339,7 @@ export function registerIneditoRetoRoutes(app: Express) {
     } catch (error) {
       console.error("PATCH /api/talento/reto/settings", error);
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: error.errors[0]?.message || "Datos inválidos" });
+        return res.status(400).json({ message: error.issues[0]?.message || "Datos inválidos" });
       }
       return res.status(500).json({ message: "No se pudo guardar" });
     }
@@ -415,7 +415,7 @@ export function registerIneditoRetoRoutes(app: Express) {
     } catch (error) {
       console.error("POST /api/talento/reto/test-link", error);
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: error.errors[0]?.message || "Datos inválidos" });
+        return res.status(400).json({ message: error.issues[0]?.message || "Datos inválidos" });
       }
       return res.status(500).json({ message: "No se pudo crear el enlace de prueba" });
     }
@@ -508,7 +508,7 @@ export function registerIneditoRetoRoutes(app: Express) {
     } catch (error) {
       console.error("POST /api/talento/reto/send", error);
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: error.errors[0]?.message || "Datos inválidos" });
+        return res.status(400).json({ message: error.issues[0]?.message || "Datos inválidos" });
       }
       return res.status(500).json({ message: "No se pudo completar el envío" });
     }
@@ -603,7 +603,7 @@ export function registerIneditoRetoRoutes(app: Express) {
         await db.delete(ineditoRetoTokens).where(eq(ineditoRetoTokens.id, rowId)).catch(() => undefined);
       }
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: error.errors[0]?.message || "Datos inválidos" });
+        return res.status(400).json({ message: error.issues[0]?.message || "Datos inválidos" });
       }
       console.error("POST /api/talento/reto/test-email", error);
       const message = error instanceof Error ? error.message : "No se pudo enviar la prueba";

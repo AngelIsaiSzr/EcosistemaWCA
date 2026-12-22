@@ -73,6 +73,8 @@ export function isAllowedProxyUrl(raw: string): boolean {
   try {
     const parsed = new URL(raw);
     if (parsed.protocol !== "https:") return false;
+    if (parsed.port && parsed.port !== "443") return false;
+    if (parsed.username || parsed.password) return false;
     return ALLOWED_PROXY_HOSTS.has(parsed.hostname);
   } catch {
     return false;

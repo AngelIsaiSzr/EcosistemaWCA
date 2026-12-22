@@ -150,7 +150,7 @@ export function registerLearningRoutes(app: Express) {
     } catch (error) {
       console.error("module progress POST", error);
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: error.errors[0]?.message || "Datos inválidos" });
+        return res.status(400).json({ message: error.issues[0]?.message || "Datos inválidos" });
       }
       return res.status(500).json({ message: "No se pudo guardar el progreso" });
     }
@@ -210,7 +210,7 @@ export function registerLearningRoutes(app: Express) {
     } catch (error) {
       console.error("comments POST", error);
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: error.errors[0]?.message || "Datos inválidos" });
+        return res.status(400).json({ message: error.issues[0]?.message || "Datos inválidos" });
       }
       return res.status(500).json({ message: "No se pudo publicar el comentario" });
     }
@@ -319,7 +319,7 @@ export function registerLearningRoutes(app: Express) {
     } catch (error) {
       console.error("module report POST", error);
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: error.errors[0]?.message || "Datos inválidos" });
+        return res.status(400).json({ message: error.issues[0]?.message || "Datos inválidos" });
       }
       const message = error instanceof Error ? error.message : "No se pudo enviar el reporte";
       return res.status(500).json({ message });

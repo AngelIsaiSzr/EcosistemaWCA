@@ -483,15 +483,15 @@ export const insertPresentationCardSchema = createInsertSchema(presentationCards
 });
 
 export const insertContactSchema = z.object({
-  name: z.string().min(1, {
+  name: z.string().trim().min(1, {
     message: "El nombre es requerido"
-  }),
-  email: z.string().email({
+  }).max(120, "El nombre es demasiado largo"),
+  email: z.string().trim().email({
     message: "Por favor ingresa un correo electrónico válido"
-  }),
-  message: z.string().min(1, {
+  }).max(254, "El correo electrónico es demasiado largo"),
+  message: z.string().trim().min(1, {
     message: "El mensaje es requerido"
-  })
+  }).max(5000, "El mensaje es demasiado largo")
 });
 
 export const insertLiveCourseRegistrationSchema = createInsertSchema(liveCourseRegistrations).omit({
@@ -503,6 +503,8 @@ export const insertIntegrationFormSchema = createInsertSchema(integrationForms).
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  accessMode: z.enum(["public", "restricted"]).optional(),
 });
 
 export const insertIntegrationResponseSchema = createInsertSchema(integrationResponses).omit({

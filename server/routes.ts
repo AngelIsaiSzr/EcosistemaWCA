@@ -1,8 +1,20 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, hashPassword } from "./auth";
-import { insertContactSchema, insertLiveCourseRegistrationSchema, User } from "@shared/schema";
+import { setupAuth, hashPassword, verifyPassword } from "./auth";
+import {
+  insertAllySchema,
+  insertContactSchema,
+  insertCountrySchema,
+  insertCourseSchema,
+  insertLiveCourseRegistrationSchema,
+  insertModuleSchema,
+  insertQrCodeSchema,
+  insertSectionSchema,
+  insertTeamSchema,
+  insertTestimonialSchema,
+  User,
+} from "@shared/schema";
 import { sendEmail, EmailData } from "./services/email";
 import { saveRegistrationToSheet } from './services/google-sheets';
 import { registerTalentoRoutes } from "./routes-talento";
@@ -21,8 +33,26 @@ import { ensureTeamColumns } from "./db/ensure-team-columns";
 import { ensureAlliesAndCountriesTables } from "./db/ensure-allies-countries";
 import { ensureQrCodesTable } from "./db/ensure-qr-codes";
 import { ensureModuleLearningTables } from "./db/ensure-module-learning";
-import { insertQrCodeSchema } from "@shared/schema";
 import { ensureCertificatesAndEnrollmentActivity } from "./db/ensure-certificates";
+import { canReadUserRegistrations } from "./authorization";
+import { z } from "zod";
+
+function validationMessage(error: { issues: Array<{ message: string }> }) {
+  return error.issues[0]?.message || "Invalid request data";
+}
+
+const profileUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  email: z.string().trim().email().max(254),
+  username: z.string().trim().min(1).max(60),
+  profileImage: z.string().max(10 * 1024 * 1024).nullable().optional(),
+  bio: z.string().max(2_000).nullable().optional(),
+});
+
+const passwordUpdateSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: z.string().min(8, "La nueva contraseña debe tener al menos 8 caracteres").max(128),
+});
 
 const ADMIN_EMAIL = "admin@ecosistemawca.com";
 const ADMIN_PASSWORD = "EcosistemaWCA@0";
@@ -182,9 +212,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "You must be logged in to enroll" });
       }
 
-      const { courseId } = req.body;
-      if (!courseId) {
+      const courseId = Number(req.body?.courseId);
+      if (!Number.isInteger(courseId) || courseId <= 0) {
         return res.status(400).json({ message: "Program ID is required" });
+      }
+
+      const course = await storage.getCourse(courseId);
+      if (!course) {
+        return res.status(404).json({ message: "Program not found" });
       }
 
       // Check if user is already enrolled
@@ -241,17 +276,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "You must be logged in to update progress" });
       }
 
-      const enrollmentId = parseInt(req.params.id);
+      const enrollmentId = Number(req.params.id);
       const { progress, completed } = req.body;
 
-      if (progress === undefined) {
-        return res.status(400).json({ message: "Progress is required" });
+      if (!Number.isInteger(enrollmentId) || enrollmentId <= 0) {
+        return res.status(400).json({ message: "Invalid enrollment ID" });
+      }
+
+      if (!Number.isInteger(progress) || progress < 0 || progress > 100) {
+        return res.status(400).json({ message: "Progress must be an integer between 0 and 100" });
+      }
+
+      const enrollment = await storage.getEnrollment(enrollmentId);
+      if (!enrollment || enrollment.userId !== req.user.id) {
+        return res.status(404).json({ message: "Enrollment not found" });
       }
 
       const updatedEnrollment = await storage.updateEnrollmentProgress(
         enrollmentId,
         progress,
-        completed || false
+        typeof completed === "boolean" ? completed : progress === 100
       );
 
       res.json(updatedEnrollment);
@@ -266,10 +310,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "You must be logged in to unenroll from a program" });
       }
       
-      const enrollmentId = parseInt(req.params.id);
-      
-      // In a production environment, you would want to verify that the enrollment
-      // belongs to the authenticated user to prevent users from deleting other users' enrollments
+      const enrollmentId = Number(req.params.id);
+      if (!Number.isInteger(enrollmentId) || enrollmentId <= 0) {
+        return res.status(400).json({ message: "Invalid enrollment ID" });
+      }
+
+      const enrollment = await storage.getEnrollment(enrollmentId);
+      if (!enrollment || enrollment.userId !== req.user.id) {
+        return res.status(404).json({ message: "Enrollment not found" });
+      }
       
       const success = await storage.deleteEnrollment(enrollmentId);
       
@@ -488,6 +537,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "ID de usuario y ID de programa son requeridos y deben ser números válidos." });
       }
 
+      if (!canReadUserRegistrations(req.user, userId)) {
+        return res.status(403).json({ message: "No puedes ver los registros de otro usuario" });
+      }
+
       // Asumo que storage tiene un método para obtener registros por userId y courseId
       const registrations = await storage.getLiveCourseRegistrationsByUserIdAndCourseId(userId, courseId);
       res.json(registrations);
@@ -503,7 +556,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!req.isAuthenticated() || req.user.role !== "admin") {
         return res.status(403).json({ message: "Unauthorized: Admin access required" });
       }
-      const program = await storage.createCourse(req.body);
+      const parsed = insertCourseSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: validationMessage(parsed.error) });
+      }
+      const program = await storage.createCourse(parsed.data);
       res.status(201).json(program);
     } catch (error) {
       res.status(500).json({ message: "Failed to create program" });
@@ -517,7 +574,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const programId = parseInt(req.params.id);
-      const updatedProgram = await storage.updateCourse(programId, req.body);
+      const parsed = insertCourseSchema.partial().safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: validationMessage(parsed.error) });
+      }
+      const updatedProgram = await storage.updateCourse(programId, parsed.data);
       
       if (!updatedProgram) {
         return res.status(404).json({ message: "Program not found" });
@@ -554,7 +615,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Unauthorized: Admin o Talento requerido" });
       }
       await ensureTeamColumns();
-      const teamMember = await storage.createTeamMember(req.body);
+      const parsed = insertTeamSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: validationMessage(parsed.error) });
+      }
+      const teamMember = await storage.createTeamMember(parsed.data);
       res.status(201).json(teamMember);
     } catch (error) {
       res.status(500).json({ message: "Failed to create team member" });
@@ -569,7 +634,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       await ensureTeamColumns();
       const teamId = parseInt(req.params.id);
-      const updatedTeamMember = await storage.updateTeamMember(teamId, req.body);
+      const parsed = insertTeamSchema.partial().safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: validationMessage(parsed.error) });
+      }
+      const updatedTeamMember = await storage.updateTeamMember(teamId, parsed.data);
       
       if (!updatedTeamMember) {
         return res.status(404).json({ message: "Team member not found" });
@@ -605,7 +674,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!req.isAuthenticated() || req.user.role !== "admin") {
         return res.status(403).json({ message: "Unauthorized: Admin access required" });
       }
-      const testimonial = await storage.createTestimonial(req.body);
+      const parsed = insertTestimonialSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: validationMessage(parsed.error) });
+      }
+      const testimonial = await storage.createTestimonial(parsed.data);
       res.status(201).json(testimonial);
     } catch (error) {
       res.status(500).json({ message: "Failed to create testimonial" });
@@ -619,7 +692,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const testimonialId = parseInt(req.params.id);
-      const updatedTestimonial = await storage.updateTestimonial(testimonialId, req.body);
+      const parsed = insertTestimonialSchema.partial().safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: validationMessage(parsed.error) });
+      }
+      const updatedTestimonial = await storage.updateTestimonial(testimonialId, parsed.data);
       
       if (!updatedTestimonial) {
         return res.status(404).json({ message: "Testimonial not found" });
@@ -667,7 +744,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Unauthorized: Admin access required" });
       }
       await ensureAlliesAndCountriesTables();
-      const ally = await storage.createAlly(req.body);
+      const parsed = insertAllySchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: validationMessage(parsed.error) });
+      }
+      const ally = await storage.createAlly(parsed.data);
       res.status(201).json(ally);
     } catch (error) {
       res.status(500).json({ message: "Failed to create ally" });
@@ -681,7 +762,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       await ensureAlliesAndCountriesTables();
       const id = parseInt(req.params.id);
-      const updated = await storage.updateAlly(id, req.body);
+      const parsed = insertAllySchema.partial().safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: validationMessage(parsed.error) });
+      }
+      const updated = await storage.updateAlly(id, parsed.data);
       if (!updated) {
         return res.status(404).json({ message: "Ally not found" });
       }
@@ -812,7 +897,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Unauthorized: Admin access required" });
       }
       await ensureAlliesAndCountriesTables();
-      const country = await storage.createCountry(req.body);
+      const parsed = insertCountrySchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: validationMessage(parsed.error) });
+      }
+      const country = await storage.createCountry(parsed.data);
       res.status(201).json(country);
     } catch (error) {
       res.status(500).json({ message: "Failed to create country" });
@@ -826,7 +915,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       await ensureAlliesAndCountriesTables();
       const id = parseInt(req.params.id);
-      const updated = await storage.updateCountry(id, req.body);
+      const parsed = insertCountrySchema.partial().safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: validationMessage(parsed.error) });
+      }
+      const updated = await storage.updateCountry(id, parsed.data);
       if (!updated) {
         return res.status(404).json({ message: "Country not found" });
       }
@@ -858,7 +951,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!req.isAuthenticated() || req.user.role !== "admin") {
         return res.status(403).json({ message: "Unauthorized: Admin access required" });
       }
-      const module = await storage.createModule(req.body);
+      const parsed = insertModuleSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: validationMessage(parsed.error) });
+      }
+      const module = await storage.createModule(parsed.data);
       res.status(201).json(module);
     } catch (error) {
       res.status(500).json({ message: "Failed to create module" });
@@ -883,7 +980,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Module not found" });
       }
 
-      const updatedModule = await storage.updateModule(moduleId, req.body);
+      const parsed = insertModuleSchema.partial().safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: validationMessage(parsed.error) });
+      }
+      const updatedModule = await storage.updateModule(moduleId, parsed.data);
       return res.status(200).json(updatedModule);
     } catch (error) {
       console.error("Error updating module:", error);
@@ -929,7 +1030,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!req.isAuthenticated() || req.user.role !== "admin") {
         return res.status(403).json({ message: "Unauthorized: Admin access required" });
       }
-      const section = await storage.createSection(req.body);
+      const parsed = insertSectionSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: validationMessage(parsed.error) });
+      }
+      const section = await storage.createSection(parsed.data);
       res.status(201).json(section);
     } catch (error) {
       res.status(500).json({ message: "Failed to create section" });
@@ -962,7 +1067,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Update the section
-      const updatedSection = await storage.updateSection(sectionId, req.body);
+      const parsed = insertSectionSchema.partial().safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: validationMessage(parsed.error) });
+      }
+      const updatedSection = await storage.updateSection(sectionId, parsed.data);
       console.log("Updated section:", updatedSection);
       
       return res.status(200).json(updatedSection);
@@ -1047,12 +1156,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ message: "Debes iniciar sesión para actualizar tu perfil" });
       }
 
-      const { name, email, username, profileImage, bio } = req.body;
-      
-      // Validate fields
-      if (!name || !email || !username) {
-        return res.status(400).json({ message: "Nombre, correo electrónico y nombre de usuario son obligatorios" });
+      const parsed = profileUpdateSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: validationMessage(parsed.error) });
       }
+      const { name, email, username, profileImage, bio } = parsed.data;
       
       // Check if email is already taken by another user
       if (email !== req.user.email) {
@@ -1090,7 +1198,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         bio
       });
       
-      res.json(savedUser);
+      if (!savedUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      const { password: _password, ...safeUser } = savedUser;
+      res.json(safeUser);
     } catch (error) {
       res.status(500).json({ message: "Failed to update profile" });
     }
@@ -1108,17 +1220,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      const { currentPassword, newPassword } = req.body;
-      
-      if (!currentPassword || !newPassword) {
-        return res.status(400).json({ message: "Current password and new password are required" });
+      const parsed = passwordUpdateSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: validationMessage(parsed.error) });
       }
-      
-      // In a real implementation, we would:
-      // 1. Verify the current password matches what's stored
-      // 2. Hash the new password
-      // 3. Update the user's password in the database
-      
+
+      const storedUser = await storage.getUser(req.user.id);
+      if (!storedUser || !(await verifyPassword(parsed.data.currentPassword, storedUser.password))) {
+        return res.status(400).json({ message: "La contraseña actual no es correcta" });
+      }
+
+      const password = await hashPassword(parsed.data.newPassword);
+      const updatedUser = await storage.updateUser(storedUser.id, { password });
+      if (!updatedUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      await new Promise<void>((resolve, reject) => {
+        req.login(updatedUser, (error) => (error ? reject(error) : resolve()));
+      });
+
       res.json({ message: "Password updated successfully" });
     } catch (error) {
       res.status(500).json({ message: "Failed to update password" });
@@ -1163,6 +1284,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Seed data route (for development purposes)
   app.post("/api/seed", async (req, res) => {
     try {
+      if (process.env.NODE_ENV === "production") {
+        return res.status(404).json({ message: "Not found" });
+      }
+
+      if (!req.isAuthenticated() || req.user.role !== "admin") {
+        return res.status(403).json({ message: "Unauthorized: Admin access required" });
+      }
+
       // Verificar que sea una llamada explícita
       if (!req.body.explicitCall) {
         return res.status(403).json({ message: "Esta ruta solo puede ser llamada explícitamente" });

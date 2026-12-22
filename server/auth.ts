@@ -5,6 +5,7 @@ import session from "express-session";
 import * as bcrypt from "bcrypt";
 import { storage } from "./storage";
 import { User as SelectUser } from "@shared/schema";
+import { resolveSessionSecret } from "./session-config";
 
 declare global {
   namespace Express {
@@ -17,7 +18,7 @@ export async function hashPassword(password: string) {
   return await bcrypt.hash(password, saltRounds);
 }
 
-async function comparePasswords(supplied: string, stored: string) {
+export async function verifyPassword(supplied: string, stored: string) {
   try {
     return await bcrypt.compare(supplied, stored);
   } catch (error) {
@@ -28,7 +29,7 @@ async function comparePasswords(supplied: string, stored: string) {
 
 export function setupAuth(app: Express) {
   const sessionSettings: session.SessionOptions = {
-    secret: process.env.SESSION_SECRET || "ecosistemawca-secret",
+    secret: resolveSessionSecret(),
     resave: false,
     saveUninitialized: false,
     store: storage.sessionStore,
@@ -56,7 +57,7 @@ export function setupAuth(app: Express) {
           return done(null, false);
         }
         
-        const isValid = await comparePasswords(password, user.password);
+        const isValid = await verifyPassword(password, user.password);
         if (!isValid) {
         return done(null, false);
         }

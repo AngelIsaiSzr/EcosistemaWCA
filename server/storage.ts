@@ -66,6 +66,7 @@ export interface IStorage {
   createEnrollment(enrollment: InsertEnrollment): Promise<Enrollment>;
   getEnrollmentsByUserId(userId: number): Promise<Enrollment[]>;
   getEnrollmentByCourseAndUser(courseId: number, userId: number): Promise<Enrollment | undefined>;
+  getEnrollment(id: number): Promise<Enrollment | undefined>;
   updateEnrollmentProgress(id: number, progress: number, completed: boolean): Promise<Enrollment>;
   deleteEnrollment(id: number): Promise<boolean>;
   
@@ -321,7 +322,11 @@ export class MemStorage implements IStorage {
       popular: insertCourse.popular ?? null,
       new: insertCourse.new ?? null,
       isLive: insertCourse.isLive ?? null,
-      liveDetails: insertCourse.liveDetails ?? null
+      liveDetails: insertCourse.liveDetails ?? null,
+      isDisabled: insertCourse.isDisabled ?? null,
+      comingSoon: insertCourse.comingSoon ?? null,
+      techHumanSpecialization: insertCourse.techHumanSpecialization ?? null,
+      lxpEnrollmentUrl: insertCourse.lxpEnrollmentUrl ?? null,
     };
     this.courses.set(id, course);
     return course;
@@ -389,6 +394,10 @@ export class MemStorage implements IStorage {
     return Array.from(this.enrollments.values()).find(
       (enrollment) => enrollment.courseId === courseId && enrollment.userId === userId
     );
+  }
+
+  async getEnrollment(id: number): Promise<Enrollment | undefined> {
+    return this.enrollments.get(id);
   }
 
   async updateEnrollmentProgress(id: number, progress: number, completed: boolean): Promise<Enrollment> {
@@ -800,8 +809,12 @@ export class MemStorage implements IStorage {
     const id = this.currentLiveCourseRegistrationIds++;
     const registration: LiveCourseRegistration = { 
       ...insertRegistration, 
-      id, 
-      registeredAt: new Date()
+      id,
+      userId: insertRegistration.userId ?? null,
+      guardianFirstName: insertRegistration.guardianFirstName ?? null,
+      guardianLastName: insertRegistration.guardianLastName ?? null,
+      guardianPhoneNumber: insertRegistration.guardianPhoneNumber ?? null,
+      registeredAt: new Date(),
     };
     this.liveCourseRegistrations.set(id, registration);
     return registration;
@@ -1133,6 +1146,14 @@ export class DatabaseStorage implements IStorage {
     );
     
     return filtered.length > 0 ? filtered[0] : undefined;
+  }
+
+  async getEnrollment(id: number): Promise<Enrollment | undefined> {
+    const [enrollment] = await db
+      .select()
+      .from(enrollments)
+      .where(eq(enrollments.id, id));
+    return enrollment;
   }
 
   async updateEnrollmentProgress(id: number, progress: number, completed: boolean): Promise<Enrollment> {

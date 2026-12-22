@@ -125,14 +125,10 @@ const courseFormSchema = insertCourseSchema.extend({
   shortDescription: z.string().min(10, "La descripción corta es requerida"),
   level: z.string().min(3, "El nivel es requerido"),
   category: z.string().min(3, "La categoría es requerida"),
-  duration: z.number({
-    required_error: "La duración es requerida",
-    invalid_type_error: "La duración debe ser un número"
-  }).min(1, "La duración debe ser mayor a 0"),
-  modules: z.number({
-    required_error: "El número de módulos es requerido",
-    invalid_type_error: "El número de módulos debe ser un número"
-  }).min(1, "El número de módulos debe ser mayor a 0"),
+  duration: z.number({ error: "La duración debe ser un número" })
+    .min(1, "La duración debe ser mayor a 0"),
+  modules: z.number({ error: "El número de módulos debe ser un número" })
+    .min(1, "El número de módulos debe ser mayor a 0"),
   image: z.string().min(5, "La URL de la imagen es requerida"),
   instructor: z.string().min(3, "El instructor es requerido"),
   featured: z.boolean().optional(),
@@ -238,43 +234,38 @@ const teamFormSchema = insertTeamSchema.extend({
 
 const testimonialFormSchema = insertTestimonialSchema.extend({
   image: z.string().min(5, "La URL de la imagen es requerida"),
-  order: z.number({
-    required_error: "El orden es requerido",
-    invalid_type_error: "El orden debe ser un número"
-  }).min(1, "El orden debe ser mayor a 0"),
+  order: z.number({ error: "El orden debe ser un número" })
+    .min(1, "El orden debe ser mayor a 0"),
 });
 
 const moduleFormSchema = insertModuleSchema.extend({
   title: z.string().min(3, "El título es requerido"),
   description: z.string().min(10, "La descripción es requerida"),
-  duration: z.number({
-    required_error: "La duración es requerida",
-    invalid_type_error: "La duración debe ser un número"
-  }).min(1, "La duración debe ser mayor a 0"),
-  order: z.number({
-    required_error: "El orden es requerido",
-    invalid_type_error: "El orden debe ser un número"
-  }).min(1, "El orden debe ser mayor a 0"),
+  duration: z.number({ error: "La duración debe ser un número" })
+    .min(1, "La duración debe ser mayor a 0"),
+  order: z.number({ error: "El orden debe ser un número" })
+    .min(1, "El orden debe ser mayor a 0"),
 });
 
 const sectionFormSchema = insertSectionSchema.extend({
   title: z.string().min(3, "El título es requerido"),
   content: z.string().min(10, "El contenido es requerido"),
-  duration: z.number({
-    required_error: "La duración es requerida",
-    invalid_type_error: "La duración debe ser un número"
-  }).min(1, "La duración debe ser mayor a 0"),
-  order: z.number({
-    required_error: "El orden es requerido",
-    invalid_type_error: "El orden debe ser un número"
-  }).min(1, "El orden debe ser mayor a 0"),
+  duration: z.number({ error: "La duración debe ser un número" })
+    .min(1, "La duración debe ser mayor a 0"),
+  order: z.number({ error: "El orden debe ser un número" })
+    .min(1, "El orden debe ser mayor a 0"),
 });
 
-type CourseFormValues = z.infer<typeof courseFormSchema>;
-type TeamFormValues = z.infer<typeof teamFormSchema>;
-type TestimonialFormValues = z.infer<typeof testimonialFormSchema>;
-type ModuleFormValues = z.infer<typeof moduleFormSchema>;
-type SectionFormValues = z.infer<typeof sectionFormSchema>;
+type CourseFormInput = z.input<typeof courseFormSchema>;
+type CourseFormValues = z.output<typeof courseFormSchema>;
+type TeamFormInput = z.input<typeof teamFormSchema>;
+type TeamFormValues = z.output<typeof teamFormSchema>;
+type TestimonialFormInput = z.input<typeof testimonialFormSchema>;
+type TestimonialFormValues = z.output<typeof testimonialFormSchema>;
+type ModuleFormInput = z.input<typeof moduleFormSchema>;
+type ModuleFormValues = z.output<typeof moduleFormSchema>;
+type SectionFormInput = z.input<typeof sectionFormSchema>;
+type SectionFormValues = z.output<typeof sectionFormSchema>;
 
 const ADMIN_SECTIONS = {
   programas: {
@@ -581,7 +572,7 @@ export default function AdminPage({
   };
 
   // Course form
-  const courseForm = useForm<CourseFormValues>({
+  const courseForm = useForm<CourseFormInput, unknown, CourseFormValues>({
     resolver: zodResolver(courseFormSchema),
     defaultValues: emptyCourseValues,
   });
@@ -808,7 +799,7 @@ export default function AdminPage({
   };
 
   // Team member form  
-  const teamForm = useForm<TeamFormValues>({
+  const teamForm = useForm<TeamFormInput, unknown, TeamFormValues>({
     resolver: zodResolver(teamFormSchema),
     defaultValues: emptyTeamValues,
   });
@@ -968,7 +959,7 @@ export default function AdminPage({
   };
 
   // Testimonial form  
-  const testimonialForm = useForm<TestimonialFormValues>({
+  const testimonialForm = useForm<TestimonialFormInput, unknown, TestimonialFormValues>({
     resolver: zodResolver(testimonialFormSchema),
     defaultValues: emptyTestimonialValues,
   });
@@ -1122,7 +1113,7 @@ export default function AdminPage({
   };
 
   // Module form 
-  const moduleForm = useForm<ModuleFormValues>({
+  const moduleForm = useForm<ModuleFormInput, unknown, ModuleFormValues>({
     resolver: zodResolver(moduleFormSchema),
     defaultValues: emptyModuleValues,
   });
@@ -1282,7 +1273,7 @@ export default function AdminPage({
   };
 
   // Section form
-  const sectionForm = useForm<SectionFormValues>({
+  const sectionForm = useForm<SectionFormInput, unknown, SectionFormValues>({
     resolver: zodResolver(sectionFormSchema),
     defaultValues: emptySectionValues,
   });

@@ -31,14 +31,14 @@ function requireStaff(req: Request, res: Response, next: NextFunction) {
 
 function sanitizeLinks(raw: unknown): PresentationCardLink[] {
   if (!Array.isArray(raw)) return [];
-  return raw
-    .map((item, index) => {
+  const links: PresentationCardLink[] = [];
+  raw.forEach((item, index) => {
       if (!item || typeof item !== "object") return null;
       const link = item as Record<string, unknown>;
       const title = String(link.title ?? "").trim();
       const url = String(link.url ?? "").trim();
       if (!title || !url) return null;
-      return {
+      links.push({
         id: String(link.id ?? `link-${index}-${Date.now()}`),
         title,
         url,
@@ -49,10 +49,9 @@ function sanitizeLinks(raw: unknown): PresentationCardLink[] {
             : "solid",
         order: typeof link.order === "number" ? link.order : index + 1,
         enabled: link.enabled !== false,
-      } satisfies PresentationCardLink;
-    })
-    .filter((x): x is PresentationCardLink => x !== null)
-    .sort((a, b) => a.order - b.order);
+      });
+  });
+  return links.sort((a, b) => a.order - b.order);
 }
 
 function buildCardPayload(

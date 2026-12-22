@@ -1,4 +1,4 @@
-import type { Express, Request, Response } from "express";
+import type { Express, Request, Response as ExpressResponse } from "express";
 import { isAllowedProxyUrl } from "@shared/media-url";
 
 type CacheEntry = {
@@ -23,7 +23,7 @@ function touch(key: string, entry: CacheEntry) {
 }
 
 export function registerMediaProxyRoutes(app: Express) {
-  app.get("/api/media/proxy", async (req: Request, res: Response) => {
+  app.get("/api/media/proxy", async (req: Request, res: ExpressResponse) => {
     const raw = typeof req.query.u === "string" ? req.query.u : "";
     if (!raw || !isAllowedProxyUrl(raw)) {
       return res.status(400).json({ message: "URL no permitida" });
@@ -43,13 +43,34 @@ export function registerMediaProxyRoutes(app: Express) {
     }
 
     try {
-      const upstream = await fetch(raw, {
-        headers: {
-          "User-Agent": "EcosistemaWCA-MediaProxy/1.0",
-          Accept: "image/avif,image/webp,image/*,*/*;q=0.8",
-        },
-        redirect: "follow",
-      });
+      let currentUrl = raw;
+      let upstream: globalThis.Response | undefined;
+      for (let redirects = 0; redirects <= 3; redirects += 1) {
+        const response = await fetch(currentUrl, {
+          headers: {
+            "User-Agent": "EcosistemaWCA-MediaProxy/1.0",
+            Accept: "image/avif,image/webp,image/*,*/*;q=0.8",
+          },
+          redirect: "manual",
+          signal: AbortSignal.timeout(10_000),
+        });
+        upstream = response;
+
+        if (response.status < 300 || response.status >= 400) break;
+        const location = response.headers.get("location");
+        if (!location || redirects === 3) {
+          return res.status(502).json({ message: "Demasiadas redirecciones" });
+        }
+        const redirectedUrl = new URL(location, currentUrl).toString();
+        if (!isAllowedProxyUrl(redirectedUrl)) {
+          return res.status(400).json({ message: "Redirección no permitida" });
+        }
+        currentUrl = redirectedUrl;
+      }
+
+      if (!upstream) {
+        return res.status(502).json({ message: "No se pudo obtener la imagen" });
+      }
 
       if (!upstream.ok) {
         return res.status(upstream.status).json({ message: "No se pudo obtener la imagen" });
@@ -60,12 +81,30 @@ export function registerMediaProxyRoutes(app: Express) {
         return res.status(415).json({ message: "El recurso no es una imagen" });
       }
 
-      const arrayBuffer = await upstream.arrayBuffer();
-      if (arrayBuffer.byteLength > MAX_BYTES) {
+      const declaredLength = Number(upstream.headers.get("content-length") || 0);
+      if (Number.isFinite(declaredLength) && declaredLength > MAX_BYTES) {
         return res.status(413).json({ message: "Imagen demasiado grande" });
       }
 
-      const buffer = Buffer.from(arrayBuffer);
+      if (!upstream.body) {
+        return res.status(502).json({ message: "La imagen no contiene datos" });
+      }
+
+      const reader = upstream.body.getReader();
+      const chunks: Buffer[] = [];
+      let totalBytes = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > MAX_BYTES) {
+          await reader.cancel();
+          return res.status(413).json({ message: "Imagen demasiado grande" });
+        }
+        chunks.push(Buffer.from(value));
+      }
+
+      const buffer = Buffer.concat(chunks, totalBytes);
       const etag = `"m${buffer.length.toString(16)}-${Buffer.from(raw).toString("base64url").slice(0, 16)}"`;
       const entry: CacheEntry = {
         buffer,

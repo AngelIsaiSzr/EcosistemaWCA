@@ -62,8 +62,8 @@ type ProfileFormValues = z.infer<typeof profileSchema>;
 const passwordSchema = z
   .object({
     currentPassword: z.string().min(6, { message: "Mínimo 6 caracteres." }),
-    newPassword: z.string().min(6, { message: "Mínimo 6 caracteres." }),
-    confirmPassword: z.string().min(6, { message: "Mínimo 6 caracteres." }),
+    newPassword: z.string().min(8, { message: "Mínimo 8 caracteres." }),
+    confirmPassword: z.string().min(8, { message: "Mínimo 8 caracteres." }),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: "Las contraseñas no coinciden.",

@@ -627,7 +627,7 @@ export const DEFAULT_MIEMBROS_FORM: IntegrationFormDefinition = {
             { value: "operaciones-logistica", label: "Dirección de Operaciones y Logística" },
             {
               value: "academia-innovacion",
-              label: "Dirección de Academia e Innovación Educativa",
+              label: "Dirección de Academia y de Innovación Educativa",
             },
             {
               value: "comunicacion-experiencia",
