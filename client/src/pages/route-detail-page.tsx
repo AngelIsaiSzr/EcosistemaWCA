@@ -21,7 +21,7 @@ export default function RouteDetailPage() {
       </Helmet>
       <div className="flex min-h-screen flex-col">
         <Navbar />
-        <main className="flex-grow bg-primary-900">
+        <main className="flex-grow border-b border-black/10 bg-primary-900 dark:border-white/10">
           <section className="relative min-h-[320px] overflow-hidden">
             <img src={route.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-20 dark:opacity-100 dark:brightness-[0.38] dark:saturate-[0.85]" />
             <div className="absolute inset-0 bg-primary-900/80 dark:bg-black/50" />

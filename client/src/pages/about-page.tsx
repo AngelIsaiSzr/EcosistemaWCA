@@ -34,6 +34,13 @@ export default function AboutPage() {
 
   useEffect(() => {
     preloadAboutImages();
+
+    if (window.location.hash === "#play-impact-learning") {
+      const frame = window.requestAnimationFrame(() => {
+        document.getElementById("play-impact-learning")?.scrollIntoView();
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
   }, []);
 
   return (
@@ -81,7 +88,7 @@ export default function AboutPage() {
                     <RichText text={intro.missionText} />
                   </p>
                   
-                  <h3 className="text-xl font-heading font-semibold mb-4">
+                  <h3 id="play-impact-learning" className="text-xl font-heading font-semibold mb-4 scroll-mt-24">
                     {intro.methodologyTitle}
                   </h3>
                   <p className="text-muted mb-4 text-justify">

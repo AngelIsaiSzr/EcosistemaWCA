@@ -44,7 +44,7 @@ export default function RoutesPage() {
       </Helmet>
       <div className="flex min-h-screen flex-col">
         <Navbar />
-        <main className="flex-grow">
+        <main className="flex-grow border-b border-black/10">
           <section className="bg-secondary-900 py-20 pb-10 md:pb-20">
             <div className="container mx-auto px-4 text-center">
               <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-[#FF3333]">WCA | Network</p>
