@@ -180,6 +180,17 @@ export function applyRateLimits(app: import("express").Express) {
   );
 
   app.use(
+    "/api/route-applications",
+    rateLimit({
+      windowMs: 15 * 60_000,
+      max: 10,
+      keyPrefix: "route-application",
+      message: "Demasiadas solicitudes enviadas. Intenta nuevamente más tarde.",
+      skip: onlyMutations,
+    }),
+  );
+
+  app.use(
     "/api/contact",
     rateLimit({
       windowMs: 15 * 60_000,

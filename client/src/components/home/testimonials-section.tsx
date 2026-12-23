@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Testimonial } from '@shared/schema';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import { resolveMediaUrl } from '@shared/media-url';
@@ -12,31 +12,38 @@ export default function TestimonialsSection() {
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [displayedTestimonials, setDisplayedTestimonials] = useState<Testimonial[]>([]);
+  const studentTestimonials = useMemo(
+    () => (testimonials ?? []).filter((item) => item.audience !== "business"),
+    [testimonials],
+  );
+  const businessTestimonials = useMemo(
+    () => (testimonials ?? []).filter((item) => item.audience === "business"),
+    [testimonials],
+  );
   
   // Set up automatic testimonial rotation
   useEffect(() => {
-    if (testimonials && testimonials.length > 0) {
+    if (studentTestimonials.length > 0) {
       const interval = setInterval(() => {
         setCurrentIndex((prevIndex) => 
-          prevIndex + 3 >= testimonials.length ? 0 : prevIndex + 3
+          prevIndex + 3 >= studentTestimonials.length ? 0 : prevIndex + 3
         );
       }, 10000); // 10 segundos
       return () => clearInterval(interval);
     }
-  }, [testimonials]);
+  }, [studentTestimonials.length]);
   
   // Update displayed testimonials when currentIndex changes or data loads
   useEffect(() => {
-    if (testimonials && testimonials.length > 0) {
-      // Ordenar testimonios por el campo order
-      const sortedTestimonials = [...testimonials].sort((a, b) => a.order - b.order);
+    if (studentTestimonials.length > 0) {
+      const sortedTestimonials = [...studentTestimonials].sort((a, b) => a.order - b.order);
       const endIndex = Math.min(currentIndex + 3, sortedTestimonials.length);
       setDisplayedTestimonials(sortedTestimonials.slice(currentIndex, endIndex));
     }
-  }, [testimonials, currentIndex]);
+  }, [studentTestimonials, currentIndex]);
 
   const handleDotClick = (index: number) => {
-    if (testimonials) {
+    if (studentTestimonials.length > 0) {
       const adjustedIndex = Math.floor(index / 3) * 3;
       setCurrentIndex(adjustedIndex);
     }
@@ -65,7 +72,7 @@ export default function TestimonialsSection() {
             <h3 className="text-xl font-heading font-semibold mb-2">Error al cargar testimonios</h3>
             <p className="text-muted">Lo sentimos, ha ocurrido un error al cargar los testimonios. Inténtalo de nuevo más tarde.</p>
           </div>
-        ) : testimonials && testimonials.length > 0 ? (
+        ) : studentTestimonials.length > 0 ? (
           <>
             {/* Animación suave de los grupos de testimonios */}
             <AnimatePresence mode="wait">
@@ -112,9 +119,9 @@ export default function TestimonialsSection() {
             </AnimatePresence>
 
             {/* Pagination dots */}
-            {testimonials.length > 3 && (
+            {studentTestimonials.length > 3 && (
               <div className="flex justify-center mt-8 space-x-2">
-                {[...Array(Math.ceil(testimonials.length / 3))].map((_, i) => (
+                {[...Array(Math.ceil(studentTestimonials.length / 3))].map((_, i) => (
                   <button 
                     key={i}
                     onClick={() => handleDotClick(i * 3)}
@@ -131,6 +138,27 @@ export default function TestimonialsSection() {
           <div className="text-center py-16">
             <h3 className="text-xl font-heading font-semibold mb-2">No hay testimonios disponibles</h3>
             <p className="text-muted">Los testimonios de nuestros estudiantes estarán disponibles próximamente.</p>
+          </div>
+        )}
+
+        {businessTestimonials.length > 0 && (
+          <div className="mt-20">
+            <div className="mb-10 text-center">
+              <h2 className="mb-4 font-heading text-3xl font-bold md:text-4xl">Lo que dicen empresas e instituciones</h2>
+              <p className="mx-auto max-w-2xl text-muted">Experiencias de participantes de las Rutas de Transformación TechHuman.</p>
+            </div>
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+              {businessTestimonials
+                .slice()
+                .sort((a, b) => a.order - b.order)
+                .map((testimonial) => (
+                  <div key={testimonial.id} className="rounded-xl border border-[#FF3333]/30 bg-primary-800 p-6">
+                    <h3 className="font-medium">{testimonial.name}</h3>
+                    <p className="mb-3 text-sm text-[#FF3333]">{testimonial.courseName}</p>
+                    <p className="text-muted">"{testimonial.text}"</p>
+                  </div>
+                ))}
+            </div>
           </div>
         )}
       </div>

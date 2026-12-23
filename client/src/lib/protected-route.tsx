@@ -1,15 +1,18 @@
 import { useAuth } from "@/hooks/use-auth";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { Redirect, Route } from "wouter";
+import { Redirect, Route, useLocation } from "wouter";
 
 export function ProtectedRoute({
   path,
   component: Component,
+  preserveDestination = false,
 }: {
   path: string;
   component: React.ComponentType<{ params?: Record<string | number, string | undefined> }>;
+  preserveDestination?: boolean;
 }) {
   const { user, isLoading } = useAuth();
+  const [location] = useLocation();
 
   if (isLoading) {
     return (
@@ -22,9 +25,10 @@ export function ProtectedRoute({
   }
 
   if (!user) {
+    const loginPath = preserveDestination ? `/auth?redirect=${encodeURIComponent(location)}` : "/auth";
     return (
       <Route path={path}>
-        <Redirect to="/auth" />
+        <Redirect to={loginPath} />
       </Route>
     );
   }

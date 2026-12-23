@@ -5,6 +5,7 @@ import { setupAuth, hashPassword, verifyPassword } from "./auth";
 import {
   insertAllySchema,
   insertContactSchema,
+  insertRouteApplicationSchema,
   insertCountrySchema,
   insertCourseSchema,
   insertLiveCourseRegistrationSchema,
@@ -15,7 +16,10 @@ import {
   insertTestimonialSchema,
   User,
 } from "@shared/schema";
-import { sendEmail, EmailData } from "./services/email";
+import { sendEmail, sendRegistrationEmails } from "./services/email";
+import { buildRouteApplicationEmails } from "./services/route-application-email";
+import { buildLiveProgramRegistrationEmails, buildOnlineProgramEnrollmentEmails } from "./services/program-registration-email";
+import { getNetworkRoute } from "@shared/network-routes";
 import { saveRegistrationToSheet } from './services/google-sheets';
 import { registerTalentoRoutes } from "./routes-talento";
 import { ensureOperacionesAccount, registerOperacionesRoutes } from "./routes-operaciones";
@@ -239,6 +243,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         completed: false
       });
 
+      if (!course.isLive && !course.techHumanSpecialization && !course.isDisabled && !course.comingSoon) {
+        await sendRegistrationEmails(
+          buildOnlineProgramEnrollmentEmails(course, enrollment, req.user),
+          "la inscripción en línea #" + enrollment.id,
+        );
+      }
+
       res.status(201).json(enrollment);
     } catch (error) {
       res.status(500).json({ message: "Failed to enroll in program" });
@@ -397,6 +408,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/route-applications", async (req, res) => {
+    try {
+      const validation = insertRouteApplicationSchema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({
+          message: "Por favor completa todos los campos correctamente",
+          errors: validation.error.format(),
+        });
+      }
+
+      const route = getNetworkRoute(validation.data.routeSlug);
+      if (!route || route.formKind !== validation.data.formKind) {
+        return res.status(400).json({ message: "La ruta indicada no está disponible" });
+      }
+
+      const application = await storage.createRouteApplication(validation.data);
+      await sendRegistrationEmails(
+        buildRouteApplicationEmails(route, application),
+        "la solicitud de ruta #" + application.id,
+      );
+
+      res.status(201).json({
+        message: "Solicitud enviada correctamente",
+        application,
+      });
+    } catch (error) {
+      console.error("Error en el formulario de rutas:", error);
+      res.status(500).json({
+        message: "Hubo un error al enviar tu solicitud. Por favor intenta de nuevo más tarde.",
+      });
+    }
+  });
+
   // Live Course Registration routes
   app.post("/api/live-course-registrations", async (req, res) => {
     try {
@@ -437,85 +481,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // No devolvemos el error al cliente, pero lo registramos
       }
 
-      const courseName = course ? course.title : "Programa Desconocido";
-
-      const emailToUser: EmailData = {
-        to: registration.email,
-        from: "contacto@ecosistemawca.com",
-        name: `${registration.firstName} ${registration.lastName}`,
-        subject: `Confirmación de registro al programa: ${courseName}`,
-        text: `¡Muchas gracias por registrarte en el programa! Días antes de iniciar el programa se te enviará un mensaje confirmando tu asistencia y modalidad. Para dudas o aclaraciones: +52 784 110 0108 - Ecosistema WCA`,
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa; border-radius: 8px;">
-            <div style="text-align: center; margin-bottom: 30px;">
-              <h1 style="color: #87b1e0; margin-bottom: 20px;">¡Gracias por registrarte!</h1>
-              <p style="font-size: 18px; color: #333; margin-bottom: 15px;">Tu registro al programa <strong>${courseName}</strong> ha sido confirmado.</p>
-            </div>
-            
-            <div style="background-color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-              <h2 style="color: #87b1e0; margin-bottom: 15px;">Próximos pasos:</h2>
-              <p style="color: #555; line-height: 1.6;">Días antes de iniciar el programa recibirás un mensaje confirmando tu asistencia y la modalidad del programa.</p>
-            </div>
-
-            <div style="background-color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-              <h2 style="color: #87b1e0; margin-bottom: 15px;">¿Tienes dudas?</h2>
-              <p style="color: #555; line-height: 1.6;">Estamos aquí para ayudarte. Contáctanos a través de:</p>
-              <p style="color: #555; line-height: 1.6;">📞 Teléfono: <a href="tel:+527841100108" style="color: #87b1e0; text-decoration: none;">+52 784 110 0108</a></p>
-            </div>
-
-            <div style="text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
-              <p style="color: #666; margin-bottom: 10px;">Síguenos en nuestras redes sociales:</p>
-              <div style="margin-bottom: 20px;">
-                <a href="https://facebook.com/ecosistemawca" style="color: #87b1e0; text-decoration: none; margin: 0 10px;">Facebook</a>
-                <a href="https://instagram.com/ecosistemawca" style="color: #87b1e0; text-decoration: none; margin: 0 10px;">Instagram</a>
-                <a href="https://linkedin.com/in/ecosistemawca" style="color: #87b1e0; text-decoration: none; margin: 0 10px;">Linkedin</a>
-              </div>
-              <p style="color: #666; font-size: 14px;">© 2025 Ecosistema WCA. Todos los derechos reservados.</p>
-            </div>
-          </div>
-        `
-      };
-
-      const emailToAdmin: EmailData = {
-        to: "contacto@ecosistemawca.com",
-        from: registration.email,
-        name: `Registro de ${registration.firstName} ${registration.lastName}`,
-        subject: `Nuevo registro desde la plataforma a programa en vivo: ${registration.firstName} ${registration.lastName}`,
-        text: `Nuevo registro para programa en vivo:\n          Nombre: ${registration.firstName} ${registration.lastName}\n          Correo: ${registration.email}\n          Teléfono: ${registration.phoneNumber}\n          Edad: ${registration.age}\n          Modalidad preferida: ${registration.preferredModality}\n          Tiene laptop: ${registration.hasLaptop ? 'Sí' : 'No'}\n          ${registration.guardianFirstName ? `Nombre del tutor: ${registration.guardianFirstName} ${registration.guardianLastName}` : ''}\n          ${registration.guardianPhoneNumber ? `Teléfono del tutor: ${registration.guardianPhoneNumber}` : ''}\n          Programa: ${courseName}\n        `,
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8f9fa; border-radius: 8px;">
-            <div style="text-align: center; margin-bottom: 30px;">
-              <h1 style="color: #87b1e0; margin-bottom: 20px;">¡Nuevo Registro!</h1>
-              <p style="font-size: 18px; color: #333;">Se ha registrado un nuevo estudiante para el programa <strong>${courseName}</strong></p>
-            </div>
-            
-            <div style="background-color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-              <h2 style="color: #87b1e0; margin-bottom: 15px;">Información del Registro:</h2>
-              <ul style="list-style: none; padding: 0; margin: 0;">
-                <li style="margin-bottom: 10px; color: #555;"><strong>Nombre:</strong> ${registration.firstName} ${registration.lastName}</li>
-                <li style="margin-bottom: 10px; color: #555;"><strong>Correo:</strong> <a href="mailto:${registration.email}" style="color: #87b1e0; text-decoration: none;">${registration.email}</a></li>
-                <li style="margin-bottom: 10px; color: #555;"><strong>Teléfono:</strong> <a href="tel:${registration.phoneNumber}" style="color: #87b1e0; text-decoration: none;">${registration.phoneNumber}</a></li>
-                <li style="margin-bottom: 10px; color: #555;"><strong>Edad:</strong> ${registration.age}</li>
-                ${registration.guardianFirstName ? `<li style="margin-bottom: 10px; color: #555;"><strong>Nombre del tutor:</strong> ${registration.guardianFirstName} ${registration.guardianLastName}</li>` : ''}
-                ${registration.guardianPhoneNumber ? `<li style="margin-bottom: 10px; color: #555;"><strong>Teléfono del tutor:</strong> ${registration.guardianPhoneNumber}</li>` : ''}
-                <li style="margin-bottom: 10px; color: #555;"><strong>Modalidad preferida:</strong> ${registration.preferredModality}</li>
-                <li style="margin-bottom: 10px; color: #555;"><strong>Tiene laptop:</strong> ${registration.hasLaptop ? 'Sí' : 'No'}</li>
-              </ul>
-            </div>
-
-            <div style="text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
-              <p style="color: #666; font-size: 14px;">© 2025 Ecosistema WCA. Todos los derechos reservados.</p>
-            </div>
-          </div>
-        `
-      };
-
-      try {
-        await sendEmail(emailToUser);
-        await sendEmail(emailToAdmin);
-      } catch (emailError) {
-        console.error("Error al enviar correo de registro de programa en vivo:", emailError);
-      }
+      await sendRegistrationEmails(
+        buildLiveProgramRegistrationEmails(course, registration),
+        "el registro en vivo #" + registration.id,
+      );
 
       res.status(201).json({ message: "Registro exitoso", registration });
     } catch (error) {

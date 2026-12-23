@@ -163,6 +163,7 @@ export const testimonials = pgTable("testimonials", {
   text: text("text").notNull(),
   rating: integer("rating").notNull(),
   order: integer("order").notNull(),
+  audience: text("audience").notNull().default("student"),
 });
 
 export const allies = pgTable("allies", {
@@ -223,6 +224,20 @@ export const contacts = pgTable("contacts", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull(),
+  message: text("message").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const routeApplications = pgTable("route_applications", {
+  id: serial("id").primaryKey(),
+  routeSlug: text("route_slug").notNull(),
+  formKind: text("form_kind").notNull(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone").notNull(),
+  organization: text("organization").notNull(),
+  role: text("role").notNull(),
+  preferredModality: text("preferred_modality").notNull(),
   message: text("message").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -482,6 +497,18 @@ export const insertPresentationCardSchema = createInsertSchema(presentationCards
   viewCount: true,
 });
 
+export const insertRouteApplicationSchema = z.object({
+  routeSlug: z.string().trim().min(1),
+  formKind: z.enum(["enrollment", "interest"]),
+  name: z.string().trim().min(2, "El nombre es requerido").max(120),
+  email: z.string().trim().email("Por favor ingresa un correo electrónico válido").max(254),
+  phone: z.string().trim().min(8, "El teléfono es requerido").max(20),
+  organization: z.string().trim().min(2, "La organización es requerida").max(160),
+  role: z.string().trim().min(2, "El cargo es requerido").max(120),
+  preferredModality: z.enum(["Presencial", "Virtual"]),
+  message: z.string().trim().min(10, "Cuéntanos un poco más").max(2000),
+});
+
 export const insertContactSchema = z.object({
   name: z.string().trim().min(1, {
     message: "El nombre es requerido"
@@ -535,6 +562,7 @@ export type InsertQrCode = z.infer<typeof insertQrCodeSchema>;
 export type InsertCountry = z.infer<typeof insertCountrySchema>;
 export type InsertPresentationCard = z.infer<typeof insertPresentationCardSchema>;
 export type InsertContact = z.infer<typeof insertContactSchema>;
+export type InsertRouteApplication = z.infer<typeof insertRouteApplicationSchema>;
 export type InsertLiveCourseRegistration = z.infer<typeof insertLiveCourseRegistrationSchema>;
 export type InsertIntegrationForm = z.infer<typeof insertIntegrationFormSchema>;
 export type InsertIntegrationResponse = z.infer<typeof insertIntegrationResponseSchema>;
@@ -557,6 +585,7 @@ export type QrCode = typeof qrCodes.$inferSelect;
 export type Country = typeof countries.$inferSelect;
 export type PresentationCard = typeof presentationCards.$inferSelect;
 export type Contact = typeof contacts.$inferSelect;
+export type RouteApplication = typeof routeApplications.$inferSelect;
 export type LiveCourseRegistration = typeof liveCourseRegistrations.$inferSelect;
 export type IntegrationForm = typeof integrationForms.$inferSelect;
 export type IntegrationResponse = typeof integrationResponses.$inferSelect;

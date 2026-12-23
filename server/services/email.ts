@@ -29,6 +29,11 @@ export interface TransactionalEmailData {
   bcc?: string[];
 }
 
+export type RegistrationEmails = {
+  notification: TransactionalEmailData;
+  confirmation: TransactionalEmailData;
+};
+
 export type SendRecipientResult = {
   to: string;
   ok: boolean;
@@ -270,6 +275,17 @@ export async function sendTransactionalEmail(
   }
 
   return { results, fromAddress: resolved.fromAddress };
+}
+
+export async function sendRegistrationEmails({ notification, confirmation }: RegistrationEmails, registration: string) {
+  await Promise.all([
+    sendTransactionalEmail(notification).catch((error) => {
+      console.error(`Error al notificar al equipo por ${registration}:`, error);
+    }),
+    sendTransactionalEmail(confirmation).catch((error) => {
+      console.error(`Error al enviar la confirmación por ${registration}:`, error);
+    }),
+  ]);
 }
 
 /** Contacto legacy (formulario público). */

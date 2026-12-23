@@ -10,7 +10,12 @@ import { useEffect } from "react";
 import HomePage from "@/pages/home-page";
 import AuthPage from "@/pages/auth-page";
 import ProgramsPage from "@/pages/programs-page";
+import RoutesPage from "@/pages/routes-page";
+import RouteDetailPage from "@/pages/route-detail-page";
+import RouteApplicationPage from "@/pages/route-application-page";
 import ProgramDetailPage from "@/pages/program-detail-page";
+import ProgramRegistrationPage from "@/pages/program-registration-page";
+import { PROGRAM_REGISTRATION_ROUTE } from "@/lib/program-registration";
 import AboutPage from "@/pages/about-page";
 import ContactPage from "@/pages/contact-page";
 import EditorPage from "@/pages/editor-page";
@@ -106,8 +111,12 @@ function Router() {
         <Route path="/" component={HomePage} />
         <Route path="/auth" component={AuthPage} />
         <Route path="/programs" component={ProgramsPage} />
+        <Route path="/routes" component={RoutesPage} />
+        <Route path="/routes/:slug/inscripcion" component={RouteApplicationPage} />
+        <Route path="/routes/:slug" component={RouteDetailPage} />
         <Route path="/programs/:slug" component={ProgramDetailPage} />
-        <ProtectedRoute path="/programs/:slug/learn" component={ProgramLearningPage} />
+        <ProtectedRoute path={PROGRAM_REGISTRATION_ROUTE} component={ProgramRegistrationPage} preserveDestination />
+        <ProtectedRoute path="/programs/:slug/learn" component={ProgramLearningPage} preserveDestination />
         <Route path="/about" component={AboutPage} />
         <Route path="/contact" component={ContactPage} />
         <Route path="/merch" component={MerchPage} />
@@ -279,7 +288,7 @@ function App() {
   // Ocultar en /programs/:slug/learn y en el registro en vivo
   const pathSlug = location.replace(/^\//, "").split("/")[0] || "";
   const hideDonorbox =
-    /^\/programs\/[^/]+\/learn$/.test(location) ||
+    /^\/programs\/[^/]+\/(learn|inscripcion)$/.test(location) ||
     location === "/inedito" ||
     location === "/organigrama" ||
     location === "/integracion" ||

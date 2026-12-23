@@ -11,10 +11,11 @@ import {
   InsertCountry, Country,
   InsertPresentationCard, PresentationCard,
   InsertContact, Contact,
+  InsertRouteApplication, RouteApplication,
   InsertLiveCourseRegistration, LiveCourseRegistration,
   InsertIntegrationForm, IntegrationForm,
   InsertIntegrationResponse, IntegrationResponse,
-  users, courses, enrollments, modules, sections, teams, testimonials, allies, qrCodes, countries, presentationCards, contacts, liveCourseRegistrations,
+  users, courses, enrollments, modules, sections, teams, testimonials, allies, qrCodes, countries, presentationCards, contacts, routeApplications, liveCourseRegistrations,
   integrationForms, integrationResponses
 } from "@shared/schema";
 import { DEFAULT_ALLIES, DEFAULT_COUNTRIES } from "@shared/carousel-defaults";
@@ -129,6 +130,7 @@ export interface IStorage {
   // Contacts
   createContact(contact: InsertContact): Promise<Contact>;
   getAllContacts(): Promise<Contact[]>;
+  createRouteApplication(application: InsertRouteApplication): Promise<RouteApplication>;
 
   // Live Course Registrations
   createLiveCourseRegistration(registration: InsertLiveCourseRegistration): Promise<LiveCourseRegistration>;
@@ -169,6 +171,7 @@ export class MemStorage implements IStorage {
   private countries: Map<number, Country>;
   private presentationCards: Map<number, PresentationCard>;
   private contacts: Map<number, Contact>;
+  private routeApplications: Map<number, RouteApplication>;
   private liveCourseRegistrations: Map<number, LiveCourseRegistration>;
   private integrationForms: Map<number, IntegrationForm>;
   private integrationResponses: Map<number, IntegrationResponse>;
@@ -185,6 +188,7 @@ export class MemStorage implements IStorage {
   private currentCountryIds: number;
   private currentPresentationCardIds: number;
   private currentContactIds: number;
+  private currentRouteApplicationIds: number;
   private currentLiveCourseRegistrationIds: number;
   private currentIntegrationFormIds: number;
   private currentIntegrationResponseIds: number;
@@ -204,6 +208,7 @@ export class MemStorage implements IStorage {
     this.countries = new Map();
     this.presentationCards = new Map();
     this.contacts = new Map();
+    this.routeApplications = new Map();
     this.liveCourseRegistrations = new Map();
     this.integrationForms = new Map();
     this.integrationResponses = new Map();
@@ -220,6 +225,7 @@ export class MemStorage implements IStorage {
     this.currentCountryIds = 1;
     this.currentPresentationCardIds = 1;
     this.currentContactIds = 1;
+    this.currentRouteApplicationIds = 1;
     this.currentLiveCourseRegistrationIds = 1;
     this.currentIntegrationFormIds = 1;
     this.currentIntegrationResponseIds = 1;
@@ -559,7 +565,11 @@ export class MemStorage implements IStorage {
 
   async createTestimonial(insertTestimonial: InsertTestimonial): Promise<Testimonial> {
     const id = this.currentTestimonialIds++;
-    const testimonial: Testimonial = { ...insertTestimonial, id };
+    const testimonial: Testimonial = {
+      ...insertTestimonial,
+      id,
+      audience: insertTestimonial.audience ?? "student",
+    };
     this.testimonials.set(id, testimonial);
     return testimonial;
   }
@@ -802,6 +812,17 @@ export class MemStorage implements IStorage {
 
   async getAllContacts(): Promise<Contact[]> {
     return Array.from(this.contacts.values());
+  }
+
+  async createRouteApplication(insertApplication: InsertRouteApplication): Promise<RouteApplication> {
+    const id = this.currentRouteApplicationIds++;
+    const application: RouteApplication = {
+      ...insertApplication,
+      id,
+      createdAt: new Date(),
+    };
+    this.routeApplications.set(id, application);
+    return application;
   }
 
   // Live Course Registrations
@@ -1547,6 +1568,14 @@ export class DatabaseStorage implements IStorage {
 
   async getAllContacts(): Promise<Contact[]> {
     return await db.select().from(contacts);
+  }
+
+  async createRouteApplication(insertApplication: InsertRouteApplication): Promise<RouteApplication> {
+    const [application] = await db
+      .insert(routeApplications)
+      .values({ ...insertApplication, createdAt: new Date() })
+      .returning();
+    return application;
   }
 
   // Live Course Registrations

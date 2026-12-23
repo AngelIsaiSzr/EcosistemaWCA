@@ -42,7 +42,7 @@ export default function HeroSection() {
                   </SmartLink>
                 )}
                 {hero.secondaryButton.label && (
-                  <SmartLink href={hero.secondaryButton.href} className="border-text-muted text-text-light inline-block rounded-md border border-accent-blue px-5 py-2.5 font-medium transition-colors hover:bg-white hover:bg-opacity-5 sm:px-6 sm:py-3">
+                  <SmartLink href={hero.secondaryButton.href} className="inline-block rounded-md border border-[#FF3333] px-5 py-2.5 font-medium text-[#FF3333] transition-colors hover:bg-[#FF3333] hover:text-white sm:px-6 sm:py-3">
                     {hero.secondaryButton.label}
                   </SmartLink>
                 )}

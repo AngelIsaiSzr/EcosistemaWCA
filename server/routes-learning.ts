@@ -11,6 +11,7 @@ import { storage } from "./storage";
 import { ensureModuleLearningTables } from "./db/ensure-module-learning";
 import { issueCertificateIfEligible } from "./routes-certificates";
 import { sendTransactionalEmail } from "./services/email";
+import { escapeHtml } from "./services/email-html";
 import { DIRECTOR_EMAIL_CONTACT } from "@shared/director-emails";
 import {
   LESSON_REPORT_REASON_IDS,
@@ -22,14 +23,6 @@ function requireAuth(req: Request, res: Response, next: NextFunction) {
     return res.status(401).json({ message: "Debes iniciar sesión" });
   }
   next();
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 async function syncEnrollmentProgress(

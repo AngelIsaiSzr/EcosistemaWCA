@@ -86,11 +86,12 @@ export default function ProgramsPage() {
             <section className="bg-secondary-900 py-20 pb-10 md:pb-20">
               <div className="container mx-auto px-4">
                 <div className="max-w-3xl mx-auto text-center">
+                  <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-accent-blue">WCA | Learn</p>
                   <h1 className="text-4xl md:text-5xl font-heading font-bold mt-6 mb-4">
-                    Nuestros Programas
+                    Programas de Especialización
                   </h1>
                   <p className="text-muted text-lg">
-                    Explora nuestra variedad de programas diseñados para todos los niveles, desde principiantes hasta estudiantes avanzados.
+                    Programas de Especialización TechHuman gratuitos. El registro es gratuito; las Rutas de Network se solicitan por separado.
                   </p>
                 </div>
               </div>

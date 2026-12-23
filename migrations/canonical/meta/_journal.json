@@ -15,6 +15,20 @@
       "when": 1797370117539,
       "tag": "0001_production_bridge",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797370117540,
+      "tag": "0002_testimonial_audience",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797370117541,
+      "tag": "0003_route_applications",
+      "breakpoints": true
     }
   ]
 }

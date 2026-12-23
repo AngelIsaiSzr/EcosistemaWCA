@@ -36,7 +36,7 @@ export default function CtaSection() {
               </SmartLink>
             )}
             {cta.secondaryButton.label && (
-              <SmartLink href={cta.secondaryButton.href} className="px-8 py-4 border border-accent-blue text-accent-blue font-medium rounded-md hover:bg-accent-blue hover:text-white transition-colors inline-block">
+              <SmartLink href={cta.secondaryButton.href} className="px-8 py-4 border border-[#FF3333] text-[#FF3333] font-medium rounded-md hover:bg-[#FF3333] hover:text-white transition-colors inline-block">
                 {cta.secondaryButton.label}
               </SmartLink>
             )}

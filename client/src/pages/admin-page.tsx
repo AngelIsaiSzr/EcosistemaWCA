@@ -956,6 +956,7 @@ export default function AdminPage({
     image: "",
     rating: 5,
     order: 1,
+    audience: "student",
   };
 
   // Testimonial form  
@@ -974,6 +975,7 @@ export default function AdminPage({
         image: editingTestimonial.image,
         rating: editingTestimonial.rating,
         order: editingTestimonial.order,
+        audience: editingTestimonial.audience === "business" ? "business" : "student",
       });
     }
   }, [editingTestimonial, testimonialForm]);
@@ -3155,7 +3157,7 @@ export default function AdminPage({
                       name="name"
                           render={({ field }) => (
                             <FormItem>
-                          <FormLabel>Nombre del estudiante</FormLabel>
+                          <FormLabel>Nombre</FormLabel>
                               <FormControl>
                             <Input placeholder="Nombre completo" {...field} />
                               </FormControl>
@@ -3168,9 +3170,29 @@ export default function AdminPage({
                       name="courseName"
                           render={({ field }) => (
                             <FormItem>
-                          <FormLabel>Nombre del programa</FormLabel>
+                          <FormLabel>Programa o ruta</FormLabel>
                               <FormControl>
                             <Input placeholder="Ej: Desarrollo Web" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={testimonialForm.control}
+                          name="audience"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Tipo de testimonio</FormLabel>
+                              <FormControl>
+                                <select
+                                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                  value={field.value ?? "student"}
+                                  onChange={field.onChange}
+                                >
+                                  <option value="student">Estudiante</option>
+                                  <option value="business">Participante empresarial</option>
+                                </select>
                               </FormControl>
                               <FormMessage />
                             </FormItem>

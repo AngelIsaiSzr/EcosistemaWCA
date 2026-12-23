@@ -4,6 +4,7 @@ import Footer from "@/components/layout/footer";
 import HeroSection from "@/components/home/hero-section";
 import FeaturesSection from "@/components/home/features-section";
 import ProgramsSection from "@/components/home/programs-section";
+import RoutesSection from "@/components/home/routes-section";
 import ProgramDetailPreview from "@/components/home/program-detail-preview";
 import AboutSection from "@/components/home/about-section";
 import TeamSection from "@/components/home/team-section";
@@ -54,6 +55,7 @@ export default function HomePage() {
               <LogosCarousel />
               <FeaturesSection />
               <ProgramsSection />
+              <RoutesSection />
               <ProgramDetailPreview />
               <AboutSection />
               <TeamSection />

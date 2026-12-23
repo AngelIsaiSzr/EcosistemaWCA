@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Link } from "wouter";
 import { Helmet } from "react-helmet";
 import Navbar from "@/components/layout/navbar";
 import Footer from "@/components/layout/footer";
@@ -193,6 +194,11 @@ export default function AboutPage() {
                       <p className="text-sm leading-relaxed text-justify">
                         {division.description}
                       </p>
+                      {division.name.includes("Network") && (
+                        <Link href="/routes" className="mt-4 inline-flex text-sm font-medium text-[#FF3333] hover:underline">
+                          Ver rutas
+                        </Link>
+                      )}
                     </div>
                   </div>
                 ))}

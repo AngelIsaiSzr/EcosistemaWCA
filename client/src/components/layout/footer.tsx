@@ -35,9 +35,9 @@ export default function Footer() {
             <ul className="space-y-4">
               <li><Link href="/" className="text-muted hover-accent-blue">Inicio</Link></li>
               <li><Link href="/programs" className="text-muted hover-accent-blue">Programas</Link></li>
+              <li><Link href="/routes" className="text-muted hover:text-[#FF3333]">Rutas</Link></li>
               <li><Link href="/about" className="text-muted hover-accent-blue">Acerca de</Link></li>
               <li><Link href="/contact" className="text-muted hover-accent-blue">Contacto</Link></li>
-              <li><Link href="/editor" className="text-muted hover-accent-blue">Editor</Link></li>
             </ul>
           </div>
           

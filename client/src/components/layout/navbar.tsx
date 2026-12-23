@@ -68,17 +68,17 @@ export default function Navbar() {
             <Link href="/" className={`nav-link text-light ${isActive('/') && 'accent-blue'}`}>
               Inicio
             </Link>
-            <Link href="/programs" className={`nav-link text-light ${isActive('/programs') && 'accent-blue'}`}>
+            <Link href="/programs" className={`nav-link text-light ${(location === '/programs' || location.startsWith('/programs/')) && 'accent-blue'}`}>
               Programas
+            </Link>
+            <Link href="/routes" className={`nav-link text-light ${(location === '/routes' || location.startsWith('/routes/')) && 'text-[#FF3333]'}`}>
+              Rutas
             </Link>
             <Link href="/about" className={`nav-link text-light ${isActive('/about') && 'accent-blue'}`}>
               Acerca de
             </Link>
             <Link href="/contact" className={`nav-link text-light ${isActive('/contact') && 'accent-blue'}`}>
               Contacto
-            </Link>
-            <Link href="/editor" className={`nav-link text-light ${isActive('/editor') && 'accent-blue'}`}>
-              Editor
             </Link>
           </div>
 
@@ -201,8 +201,13 @@ export default function Navbar() {
                     </Link>
                   </SheetClose>
                   <SheetClose asChild>
-                    <Link href="/programs" className={`text-xl py-2 ${isActive('/programs') ? 'accent-blue' : 'text-light'}`}>
+                    <Link href="/programs" className={`text-xl py-2 ${location === '/programs' || location.startsWith('/programs/') ? 'accent-blue' : 'text-light'}`}>
                       Programas
+                    </Link>
+                  </SheetClose>
+                  <SheetClose asChild>
+                    <Link href="/routes" className={`text-xl py-2 ${location === '/routes' || location.startsWith('/routes/') ? 'text-[#FF3333]' : 'text-light'}`}>
+                      Rutas
                     </Link>
                   </SheetClose>
                   <SheetClose asChild>
@@ -213,11 +218,6 @@ export default function Navbar() {
                   <SheetClose asChild>
                     <Link href="/contact" className={`text-xl py-2 ${isActive('/contact') ? 'accent-blue' : 'text-light'}`}>
                       Contacto
-                    </Link>
-                  </SheetClose>
-                  <SheetClose asChild>
-                    <Link href="/editor" className={`text-xl py-2 ${isActive('/editor') ? 'accent-blue' : 'text-light'}`}>
-                      Editor
                     </Link>
                   </SheetClose>
                 </div>

@@ -117,7 +117,6 @@ export default function ContactSection() {
                   <p className="text-muted mb-6">
                     {contact.formText}
                   </p>
-
                   <div className="space-y-6 mb-10">
                     <div className="flex items-start">
                       <div className="accent-red ml-1 mr-4 mt-1">

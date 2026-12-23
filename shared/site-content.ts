@@ -134,9 +134,9 @@ export const SITE_CONTENT_DEFAULTS: SiteContent = {
   hero: {
     title: "Aprende, [blue]Crea[/blue] y\n[yellow]Transforma[/yellow] tu [red]FUTURO[/red]",
     subtitle:
-      "World Community Academy es la Primera Academia Tecnológica, Multidisciplinaria y Colaborativa que ofrece Programas de Especialización y Rutas de Transformación para todas las personas.",
+      "Desarrolla nuevas capacidades con nuestros Programas de Especialización TechHuman gratuitos o transforma tu emprendimiento y organización mediante nuestras Rutas de Transformación TechHuman.",
     primaryButton: { label: "Explorar Programas", href: "/programs" },
-    secondaryButton: { label: "Conocer más", href: "/about" },
+    secondaryButton: { label: "Explorar Rutas", href: "/routes" },
     studentsTitle: "+130 estudiantes",
     studentsSubtitle: "se han unido a la comunidad",
     ratingTitle: "4.8/5 valoración",
@@ -212,9 +212,9 @@ export const SITE_CONTENT_DEFAULTS: SiteContent = {
   cta: {
     title: "¿Listo para ser parte de la revolución educativa?",
     text:
-      "Únete a más de 130 estudiantes que ya están transformando su futuro profesional con nuestros programas de especialización.",
+      "Únete a los Programas de Especialización TechHuman gratuitos o solicita una Ruta de Transformación para tu emprendimiento u organización.",
     primaryButton: { label: "Explorar Programas", href: "/programs" },
-    secondaryButton: { label: "Únete a la Revolución", href: "/contact" },
+    secondaryButton: { label: "Explorar Rutas", href: "/routes" },
   },
   contact: {
     pageTitle: "Contacto",
@@ -357,10 +357,37 @@ export const SITE_CONTENT_DEFAULTS: SiteContent = {
 };
 
 /** Combina lo guardado con los predeterminados (los campos nuevos toman su valor por defecto). */
+const LEGACY_HERO_SUBTITLE =
+  "World Community Academy es la Primera Academia Tecnológica, Multidisciplinaria y Colaborativa que ofrece Programas de Especialización y Rutas de Transformación para todas las personas.";
+
+function upgradeLegacyHero(hero: SiteContent["hero"]): SiteContent["hero"] {
+  const next = { ...hero };
+  if (hero.subtitle === LEGACY_HERO_SUBTITLE) next.subtitle = SITE_CONTENT_DEFAULTS.hero.subtitle;
+  if (hero.secondaryButton.label === "Conocer más" && hero.secondaryButton.href === "/about") {
+    next.secondaryButton = SITE_CONTENT_DEFAULTS.hero.secondaryButton;
+  }
+  return next;
+}
+
 export function resolveSiteContent<K extends SiteContentKey>(key: K, stored: unknown): SiteContent[K] {
   const defaults = SITE_CONTENT_DEFAULTS[key];
   if (!stored || typeof stored !== "object") return defaults;
   const merged = { ...defaults, ...(stored as object) };
   const parsed = SITE_CONTENT_SCHEMAS[key].safeParse(merged);
-  return parsed.success ? (parsed.data as SiteContent[K]) : defaults;
+  if (!parsed.success) return defaults;
+  if (key === "hero") return upgradeLegacyHero(parsed.data as SiteContent["hero"]) as SiteContent[K];
+  if (key === "cta") return upgradeLegacyCta(parsed.data as SiteContent["cta"]) as SiteContent[K];
+  return parsed.data as SiteContent[K];
+}
+
+const LEGACY_CTA_TEXT =
+  "Únete a más de 130 estudiantes que ya están transformando su futuro profesional con nuestros programas de especialización.";
+
+function upgradeLegacyCta(cta: SiteContent["cta"]): SiteContent["cta"] {
+  const next = { ...cta };
+  if (cta.text === LEGACY_CTA_TEXT) next.text = SITE_CONTENT_DEFAULTS.cta.text;
+  if (cta.secondaryButton.label === "Únete a la Revolución" && cta.secondaryButton.href === "/contact") {
+    next.secondaryButton = SITE_CONTENT_DEFAULTS.cta.secondaryButton;
+  }
+  return next;
 }

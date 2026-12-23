@@ -11,7 +11,7 @@ declare global {
 const GA_MEASUREMENT_ID = "G-3FETLF03YY";
 
 /** Solo páginas oficiales de marketing del sitio. */
-const GA_PATHS = new Set(["/", "/about", "/programs", "/contact"]);
+const GA_PATHS = new Set(["/", "/about", "/programs", "/routes", "/contact"]);
 
 function ensureGtag() {
   window.dataLayer = window.dataLayer || [];

@@ -17,8 +17,9 @@ export default function ProgramsSection() {
     <section id="programas" className="py-20 bg-primary-700">
       <div className="container mx-auto px-4">
         <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-heading font-bold mb-4">Nuestros Programas</h2>
-          <p className="text-muted max-w-2xl mx-auto">Explora nuestra variedad de programas diseñados para todos los niveles y de todas las disciplinas, de nivel principiantes hasta nivel avanzado.</p>
+          <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-accent-blue">WCA | Learn</p>
+          <h2 className="text-3xl md:text-4xl font-heading font-bold mb-4">Programas de Especialización</h2>
+          <p className="text-muted max-w-2xl mx-auto">Programas de Especialización TechHuman gratuitos para desarrollar nuevas capacidades. El registro es gratuito.</p>
         </div>
         
         {isLoading ? (

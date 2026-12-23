@@ -45,7 +45,7 @@ test("las migraciones canónicas construyen una base vacía y son idempotentes",
     const migrations = await db.query<{ count: number }>(
       "SELECT COUNT(*)::int AS count FROM app_schema_migrations",
     );
-    assert.equal(migrations.rows[0]?.count, 2);
+    assert.equal(migrations.rows[0]?.count, 4);
 
     const expected = [
       "users",
@@ -113,7 +113,7 @@ test("el puente conserva datos de una instalación histórica", async () => {
     const migrations = await db.query<{ count: number }>(
       "SELECT COUNT(*)::int AS count FROM app_schema_migrations",
     );
-    assert.equal(migrations.rows[0]?.count, 2);
+    assert.equal(migrations.rows[0]?.count, 4);
   } finally {
     await db.close();
   }

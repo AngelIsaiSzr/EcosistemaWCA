@@ -1,14 +1,15 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useRoute } from "wouter";
+import { Link, useRoute } from "wouter";
 import { Helmet } from "react-helmet";
-import { Course, Module, LiveCourseRegistration } from "@shared/schema";
+import { Course, Module } from "@shared/schema";
 import Navbar from "@/components/layout/navbar";
 import Footer from "@/components/layout/footer";
 import ProgramModules from "@/components/programs/program-modules";
 import { Button } from "@/components/ui/button";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { getProgramRegistrationPath, liveProgramRegistrationsOptions } from "@/lib/program-registration";
 import { useAuth } from "@/hooks/use-auth";
-import { CheckCircle, Clock, Book, Award, AlertCircle } from "lucide-react";
+import { CheckCircle, Clock, Book, Monitor, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { AnimateInView } from "@/components/ui/animate-in-view";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
@@ -55,19 +56,9 @@ export default function ProgramDetailPage() {
   const {
     data: liveRegistrations = [],
     isLoading: isLoadingLiveRegistrations,
-  } = useQuery<LiveCourseRegistration[]>({
-    queryKey: ['/api/live-course-registrations', user?.id, program?.id],
-    enabled: Boolean(user && program?.id && program.isLive),
-    queryFn: async () => {
-      if (!user || !program?.id || !(program.isLive)) return [];
-      const response = await apiRequest("GET", `/api/live-course-registrations?userId=${user.id}&courseId=${program.id}`);
-      const data = await response.json() as LiveCourseRegistration[];
-      return data.filter((reg: LiveCourseRegistration) => reg.courseId === program.id);
-    },
-    initialData: [],
-    refetchOnMount: true,
+  } = useQuery({
+    ...liveProgramRegistrationsOptions(user?.id, program?.isLive ? program.id : undefined),
     refetchOnWindowFocus: true,
-    staleTime: 0,
   });
 
   const hasRegisteredForLiveProgram = liveRegistrations.length > 0;
@@ -109,7 +100,7 @@ export default function ProgramDetailPage() {
   const isTechHuman = !!program?.techHumanSpecialization;
   const lxpUrl = program ? resolveLxpEnrollmentUrl(program.lxpEnrollmentUrl) : "";
   const openLxp = () => window.open(lxpUrl, "_blank", "noopener,noreferrer");
-  const showPlatformEnrollment = !!isEnrolled && !isTechHuman;
+  const showPlatformEnrollment = !!isEnrolled && !isTechHuman && !program?.isLive;
 
   const accentButtonClass = program
     ? program.popular
@@ -126,12 +117,6 @@ export default function ProgramDetailPage() {
   useEffect(() => {
     setLoading(isLoadingProgram || isLoadingModules || isLoadingLiveRegistrations);
   }, [isLoadingProgram, isLoadingModules, isLoadingLiveRegistrations, setLoading]);
-
-  useEffect(() => {
-    if (user && program?.id) {
-      queryClient.invalidateQueries({ queryKey: ['/api/live-course-registrations', user.id, program.id] });
-    }
-  }, [user, program?.id, queryClient]);
 
   if (isLoadingProgram || isLoadingModules || isLoadingLiveRegistrations) {
     return (
@@ -169,6 +154,20 @@ export default function ProgramDetailPage() {
   if (!program) {
     return null;
   }
+
+  const renderLiveRegistrationButton = (className: string, label: string) => {
+    if (program.comingSoon || program.isDisabled || hasRegisteredForLiveProgram) {
+      const status = program.comingSoon ? "Próximamente" : hasRegisteredForLiveProgram ? "Ya estás inscrito" : "Inscripción no disponible";
+      return <Button className={className} disabled>{status}</Button>;
+    }
+
+    return (
+      <Button asChild className={className}>
+        <Link href={getProgramRegistrationPath(program.slug)}>{label}</Link>
+      </Button>
+    );
+  };
+
 
   return (
     <>
@@ -254,7 +253,7 @@ export default function ProgramDetailPage() {
                           <span>{program.modules} módulos</span>
                         </div>
                         <div className="flex items-center">
-                          <Award className={`h-5 w-5 mr-2 ${program.popular
+                          <Monitor className={`h-5 w-5 mr-2 ${program.popular
                             ? 'accent-blue'
                             : program.new
                               ? 'accent-yellow'
@@ -262,7 +261,7 @@ export default function ProgramDetailPage() {
                                 ? 'accent-red'
                                 : 'accent-blue'
                             }`} />
-                          <span>Certificado</span>
+                          <span>{program.isLive ? "En vivo" : "En línea"}</span>
                         </div>
                         <div className="flex items-center">
                           <i className={`fas fa-user-graduate mr-2 ${program.popular
@@ -311,19 +310,7 @@ export default function ProgramDetailPage() {
                                 {program.comingSoon ? "Próximamente" : "Descubre Más"}
                               </Button>
                             ) : program.isLive ? (
-                              <Button
-                                onClick={() => window.location.href = `/programs/${program.slug}/learn`}
-                                className={`px-6 py-3 ${accentButtonClass}`}
-                                disabled={enrollMutation.isPending || isLoadingEnrollments || hasRegisteredForLiveProgram || !!program.isDisabled || !!program.comingSoon}
-                              >
-                                {program.comingSoon ? (
-                                  <span>Próximamente</span>
-                                ) : hasRegisteredForLiveProgram ? (
-                                  <span>Ya Registrado</span>
-                                ) : (
-                                  <span>Registrate al Programa en Vivo</span>
-                                )}
-                              </Button>
+                              renderLiveRegistrationButton(`px-6 py-3 ${accentButtonClass}`, "Inscribirme al programa en vivo")
                             ) : (
                             <Button
                               onClick={handleEnroll}
@@ -373,19 +360,7 @@ export default function ProgramDetailPage() {
                               {program.comingSoon ? "Próximamente" : "Descubre Más"}
                             </Button>
                           ) : program.isLive ? (
-                              <Button
-                                onClick={() => window.location.href = `/programs/${program.slug}/learn`}
-                                className={`w-full ${accentButtonClass}`}
-                                disabled={enrollMutation.isPending || isLoadingEnrollments || hasRegisteredForLiveProgram || !!program.isDisabled || !!program.comingSoon}
-                              >
-                                {program.comingSoon ? (
-                                  <span>Próximamente</span>
-                                ) : hasRegisteredForLiveProgram ? (
-                                  <span>¡Ya Estás Registrado!</span>
-                                ) : (
-                                  <span>Formulario de Registro</span>
-                                )}
-                            </Button>
+                              renderLiveRegistrationButton(`w-full ${accentButtonClass}`, "Formulario de inscripción")
                           ) : (
                             <Button
                               onClick={handleEnroll}

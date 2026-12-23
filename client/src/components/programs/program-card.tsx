@@ -45,8 +45,8 @@ export default function ProgramCard({ program, index = 0 }: ProgramCardProps) {
         <div className="flex items-center justify-between">
           <div>
             <div className="flex items-center mb-1">
-              <i className={`fas fa-book-open ${getProgramIconStyle(program)} mr-2 text-sm`}></i>
-              <span className="text-sm">{program.modules} Módulos</span>
+              <i className={`fas fa-laptop ${getProgramIconStyle(program)} mr-2 text-sm`}></i>
+              <span className="text-sm">{program.isLive ? "En vivo" : "En línea"}</span>
             </div>
             <div className="flex items-center">
               <i className={`fas fa-clock ${getProgramIconStyle(program)} mr-2 text-sm`}></i>

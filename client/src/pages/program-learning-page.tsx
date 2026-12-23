@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { useRoute, useLocation } from "wouter";
+import { Redirect, useRoute } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Course, Module, LiveCourseRegistration, ModuleProgress } from "@shared/schema";
+import { Course, Module, ModuleProgress } from "@shared/schema";
 import {
   resolveLessonMedia,
   resolvePresentationMedia,
@@ -48,8 +48,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { LiveCourseRegistrationForm } from "@/components/forms/LiveCourseRegistrationForm";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { getProgramRegistrationPath } from "@/lib/program-registration";
 import { useToast } from "@/hooks/use-toast";
 import Navbar from "@/components/layout/navbar";
 import Footer from "@/components/layout/footer";
@@ -196,7 +196,6 @@ export default function ProgramLearningPage() {
   const slug = params?.slug;
   const { user } = useAuth();
   const { toast } = useToast();
-  const [, navigate] = useLocation();
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeModuleId, setActiveModuleId] = useState<number | null>(null);
@@ -212,7 +211,6 @@ export default function ProgramLearningPage() {
     programTitle: string;
   } | null>(null);
   const [downloadingCert, setDownloadingCert] = useState(false);
-  const [showRegistrationSuccess, setShowRegistrationSuccess] = useState(false);
   const [showLxpTeaser, setShowLxpTeaser] = useState(false);
 
   const {
@@ -228,7 +226,7 @@ export default function ProgramLearningPage() {
     isLoading: isLoadingModules,
   } = useQuery<Module[]>({
     queryKey: [`/api/programs/${program?.id}/modules`],
-    enabled: !!program?.id,
+    enabled: !!program?.id && !program.isLive,
   });
 
   const {
@@ -247,27 +245,6 @@ export default function ProgramLearningPage() {
   } = useQuery<{ modules: ModuleProgress[]; progressPercent: number }>({
     queryKey: [`/api/programs/${program?.id}/module-progress`],
     enabled: !!user && !!program?.id && isEnrolled && !(program?.isLive ?? false),
-  });
-
-  const {
-    data: liveRegistrations,
-    isLoading: isLoadingLiveRegistrations,
-  } = useQuery<LiveCourseRegistration[]>({
-    queryKey: ["/api/live-course-registrations", user?.id, program?.id],
-    enabled: Boolean(user && program?.id) && (program?.isLive ?? false),
-    queryFn: async () => {
-      if (!user || !program?.id || !(program?.isLive ?? false)) return [];
-      const response = await fetch(
-        `/api/live-course-registrations?userId=${user.id}&courseId=${program.id}`,
-        { credentials: "include" },
-      );
-      if (!response.ok) throw new Error("Error al cargar los registros de programas en vivo.");
-      const data = (await response.json()) as LiveCourseRegistration[];
-      return data.filter((reg) => reg.courseId === program.id);
-    },
-    initialData: [],
-    refetchOnMount: true,
-    staleTime: 0,
   });
 
   const activeModule = modules.find((m) => m.id === activeModuleId) ?? null;
@@ -290,10 +267,6 @@ export default function ProgramLearningPage() {
     queryKey: [`/api/modules/${activeModuleId}/comments`],
     enabled: !!activeModuleId,
   });
-
-  useEffect(() => {
-    setShowRegistrationSuccess(false);
-  }, [slug]);
 
   useEffect(() => {
     if (modules.length > 0 && activeModuleId == null) {
@@ -465,9 +438,6 @@ export default function ProgramLearningPage() {
     },
   });
 
-  const hasRegisteredForLiveProgram = (liveRegistrations?.length ?? 0) > 0;
-  const handleRegistrationSuccess = () => setShowRegistrationSuccess(true);
-
   const activeIndex = modules.findIndex((m) => m.id === activeModuleId);
   const prevModule = activeIndex > 0 ? modules[activeIndex - 1] : null;
   const nextModule =
@@ -478,12 +448,15 @@ export default function ProgramLearningPage() {
     progressMutation.mutate({ moduleId: activeModuleId, completed: !isCurrentCompleted });
   };
 
+  if (program?.isLive) {
+    return <Redirect to={getProgramRegistrationPath(program.slug)} replace />;
+  }
+
   if (
     isLoadingProgram ||
     isLoadingModules ||
     isLoadingEnrollments ||
-    isLoadingLiveRegistrations ||
-    (isEnrolled && !(program?.isLive ?? false) && isLoadingProgress)
+    (isEnrolled && isLoadingProgress)
   ) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -511,45 +484,6 @@ export default function ProgramLearningPage() {
           </div>
         </main>
         <Footer />
-      </div>
-    );
-  }
-
-  if (program.isLive) {
-    if (showRegistrationSuccess) {
-      return (
-        <div className="min-h-screen flex items-center justify-center bg-primary-900 py-12">
-          <div className="text-center">
-            <CheckCircle className="h-16 w-16 text-green-500 mx-auto mb-4" />
-            <h1 className="text-2xl font-bold mb-2">¡Muchas gracias por registrarte!</h1>
-            <p className="text-muted mb-4">
-              Días antes de iniciar el programa se te enviará un mensaje confirmando tu asistencia
-              y modalidad. Para dudas:{" "}
-              <span className="font-semibold text-accent-blue">+52 784 110 0108</span>
-            </p>
-            <Button onClick={() => navigate("/programs")}>Regresar a Programas</Button>
-          </div>
-        </div>
-      );
-    }
-    if (hasRegisteredForLiveProgram) {
-      return (
-        <div className="min-h-screen flex items-center justify-center bg-primary-900 py-12">
-          <div className="text-center">
-            <CheckCircle className="h-16 w-16 text-green-500 mx-auto mb-4" />
-            <h1 className="text-2xl font-bold mb-2">¡Ya estás registrado en este programa en vivo!</h1>
-            <p className="text-muted mb-4">No necesitas registrarte de nuevo.</p>
-            <Button onClick={() => navigate("/programs")}>Regresar a Programas</Button>
-          </div>
-        </div>
-      );
-    }
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-primary-900 py-12">
-        <LiveCourseRegistrationForm
-          course={program}
-          onSuccessRegistration={handleRegistrationSuccess}
-        />
       </div>
     );
   }
