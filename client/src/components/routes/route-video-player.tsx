@@ -41,7 +41,9 @@ export function RouteVideoPlayer({ title, videoUrl, posterUrl, captionsUrl }: Ne
         poster={posterUrl}
         preload="metadata"
         controls
+        controlsList="nodownload"
         playsInline
+        onContextMenu={(event) => event.preventDefault()}
         onPlaying={() => setState("playing")}
         onError={() => setState("error")}
       >
