@@ -144,7 +144,7 @@ export default function RouteApplicationPage() {
                 <div className="mt-6 hidden border-t border-black/10 pt-5 dark:border-white/10 sm:block">
                   <h2 className="mb-3 font-heading text-base font-semibold">Qué incluye la ruta</h2>
                   <ul className="space-y-2.5 text-sm text-muted">
-                    {route.highlights.map((highlight) => (
+                    {route.highlights.slice(0, 4).map((highlight) => (
                       <li key={highlight} className="flex items-start gap-2">
                         <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#FF3333]" />
                         {highlight}

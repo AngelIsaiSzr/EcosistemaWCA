@@ -1,12 +1,33 @@
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { build } from "vite";
+import { NETWORK_ROUTES } from "../shared/network-routes.ts";
 import viteConfig from "../vite.config.ts";
 
 const host = "127.0.0.1";
-const port = 5000;
-const outputDir = fileURLToPath(new URL("../dist/preview-local/", import.meta.url));
+const port = Number(process.argv[2] ?? 5000);
+const outputDir = fileURLToPath(new URL(`../dist/preview-local${port === 5000 ? "" : `-${port}`}/`, import.meta.url));
+const sampleDir = fileURLToPath(new URL("./preview-assets/route-videos/", import.meta.url));
+const samplePath = "/__preview/route-video";
+const publicDir = join(viteConfig.root, "public");
+
+function existingPublicAsset(url) {
+  if (url?.startsWith("/") && existsSync(join(publicDir, url.slice(1)))) return url;
+}
+
+const routeVideoSamples = Object.fromEntries(
+  NETWORK_ROUTES.filter(({ slug }) => existsSync(join(sampleDir, `${slug}.mp4`))).map(({ slug, video }) => {
+    const posterFile = `${slug}.jpg`;
+    const samplePosterUrl = existsSync(join(sampleDir, posterFile)) ? `${samplePath}/${posterFile}` : undefined;
+    return [slug, {
+      videoUrl: `${samplePath}/${slug}.mp4`,
+      posterUrl: existingPublicAsset(video?.posterUrl) ?? samplePosterUrl,
+      captionsUrl: existingPublicAsset(video?.captionsUrl) ?? `${samplePath}/subtitulos-de-muestra.vtt`,
+    }];
+  }),
+);
 const user = { id: 1, name: "Vista previa", username: "vista-previa", email: "vista-previa@example.test", role: "student" };
 const demoProgram = {
   id: 1,
@@ -33,6 +54,7 @@ const demoProgram = {
 await build({
   ...viteConfig,
   configFile: false,
+  define: { ...viteConfig.define, __WCA_PREVIEW_ROUTE_VIDEOS__: JSON.stringify(routeVideoSamples) },
   build: { ...viteConfig.build, outDir: outputDir },
 });
 
@@ -56,6 +78,7 @@ app.get(
   (_req, res) => res.json([]),
 );
 app.use("/api", (_req, res) => res.status(501).json({ message: "Esta operación no está disponible en la vista previa local." }));
+app.use(samplePath, express.static(sampleDir));
 app.use(express.static(outputDir));
 app.get("*", (_req, res) => res.sendFile(join(outputDir, "index.html")));
 

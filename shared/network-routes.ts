@@ -2,6 +2,12 @@ export type NetworkRouteStatus = "open" | "development";
 export type NetworkRouteFormKind = "enrollment" | "interest";
 export type NetworkRouteModality = "Mixto/Híbrido" | "En Línea";
 
+export type NetworkRouteVideo = {
+  videoUrl: string;
+  posterUrl?: string;
+  captionsUrl?: string;
+};
+
 export type NetworkRoute = {
   slug: string;
   title: string;
@@ -17,6 +23,7 @@ export type NetworkRoute = {
   audience: string;
   audienceShort: string;
   image: string;
+  video?: NetworkRouteVideo;
   highlights: string[];
   modules: { title: string; detail: string }[];
   differentiator: string;
@@ -41,16 +48,22 @@ export const NETWORK_ROUTES: NetworkRoute[] = [
     audience: "Emprendedores y PyMES",
     audienceShort: "Emprendedores",
     image: "/media/route-productividad.jpg",
+    video: {
+      videoUrl: "https://ik.imagekit.io/wca/rutas/productividad-autonomia-operativa/presentacion.mp4",
+      posterUrl: "/media/rutas/productividad-autonomia-operativa/portada.jpg",
+      captionsUrl: "/media/rutas/productividad-autonomia-operativa/subtitulos.vtt",
+    },
     highlights: [
       "Trabajas con un proceso real de tu negocio",
       "Acompañamiento práctico, no solo teoría",
       "Herramientas simples que sí puedes sostener",
       "Una forma más clara de delegar y retomar pendientes",
+      "Un registro sencillo de los pasos y la información que necesita tu equipo",
     ],
     modules: [
       {
         title: "Ver con claridad",
-        detail: "Detecta dónde se pierde tiempo, información o clientes en tu operación.",
+        detail: "Detecta dónde se pierde tiempo, datos o clientes en tu operación.",
       },
       {
         title: "Ordenar para crecer",
@@ -82,11 +95,17 @@ export const NETWORK_ROUTES: NetworkRoute[] = [
     audience: "Directivos y gerentes",
     audienceShort: "Directivos",
     image: "/media/route-liderazgo.jpg",
+    video: {
+      videoUrl: "",
+      posterUrl: "/media/rutas/liderazgo-bienestar-4/portada.png",
+      captionsUrl: "/media/rutas/liderazgo-bienestar-4/subtitulos.vtt",
+    },
     highlights: [
       "Liderazgo más cercano y más efectivo",
       "Conversaciones difíciles con más criterio",
       "Equipos con mejor clima y más foco",
       "Una cultura que se puede sostener en el día a día",
+      "Criterios para repartir prioridades cuando el equipo trabaja bajo presión",
     ],
     modules: [
       {
@@ -123,11 +142,17 @@ export const NETWORK_ROUTES: NetworkRoute[] = [
     audience: "Marketing, PyMES y emprendimientos",
     audienceShort: "Marketing y PyMES",
     image: "/media/route-marketing.jpg",
+    video: {
+      videoUrl: "",
+      posterUrl: "/media/rutas/marketing-transformacion-digital/portada.png",
+      captionsUrl: "/media/rutas/marketing-transformacion-digital/subtitulos.vtt",
+    },
     highlights: [
       "Una presencia digital con más intención",
       "Ideas creativas con sentido de negocio",
       "Mejor uso de herramientas, sin complicarte de más",
       "Campañas que se pueden explicar y repetir",
+      "Criterios para elegir formatos de contenido según tu audiencia",
     ],
     modules: [
       {
